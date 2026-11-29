@@ -251,6 +251,17 @@
     });
   }
 
+  /* مجموعات شريط الأدوات القابلة للطي: تُحفظ حالة كل مجموعة */
+  function initToolbarGroups() {
+    const KEY = "em.tbgroups"; let st = {};
+    try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+    document.querySelectorAll("#toolbar details.grp").forEach(d => {
+      const g = d.dataset.g; if (g in st) d.open = !!st[g];
+      d.addEventListener("toggle", () => { st[g] = d.open; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} });
+      const sm = d.querySelector("summary"); if (sm) sm.addEventListener("mousedown", e => e.preventDefault());
+    });
+  }
+
   function initQuestions() {
     const list = $("qList");
     const ctx = el => {
@@ -507,7 +518,7 @@
     $("dlPhrases").innerHTML = EM.PHRASES.map(s => "<option value='" + E(s) + "'>").join("");
     ["creditLink", "creditLink2"].forEach(id => { const a = $(id); a.textContent = EM.CREDIT.name; a.href = EM.CREDIT.url; });
     document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
-    initLogo(); initQuestions(); initLangStyle(); initTemplates(); EM.editor.init(); initQuran(); renderAll();
+    initLogo(); initQuestions(); initLangStyle(); initTemplates(); initToolbarGroups(); EM.editor.init(); initQuran(); renderAll();
     $("btnPrint").addEventListener("click", () => doPrint("exam"));
     $("btnPrintKey").addEventListener("click", () => doPrint("key"));
     if (window.desktop && window.desktop.savePdf) { $("btnPdf").hidden = false; $("btnPdf").addEventListener("click", savePdf); }

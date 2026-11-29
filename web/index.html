@@ -76,28 +76,45 @@
 <section class="panel" id="tab-questions">
   <div class="toolbar-wrap">
     <div class="toolbar" id="toolbar">
-      <button id="tbMic" title="إملاء صوتي">🎤</button>
-      <button data-cmd="bold" title="عريض"><b>ع</b></button>
-      <button data-cmd="italic" title="مائل"><i>م</i></button>
-      <button data-cmd="underline" title="تحته خط"><u>خ</u></button>
-      <span class="sep"></span>
-      <button data-cmd="superscript" title="أس">x²</button>
-      <button data-cmd="subscript" title="رمز سفلي">x₂</button>
-      <button id="tbFrac">½ كسر</button>
-      <button id="tbRoot">√ جذر</button>
-      <span class="sep"></span>
-      <button data-panel="symbols">Ω رموز</button>
-      <button data-panel="chem">⚗️ كيمياء</button>
-      <button data-panel="eq">🧮 معادلة</button>
-      <button data-panel="laws">🧪 قوانين</button>
-      <button data-panel="fig">🔷 أشكال</button>
-      <button data-panel="img">🖼️ صورة</button>
-      <button data-panel="table">▦ جدول</button>
-      <button id="tbBlank">── فراغ</button>
-      <span class="sep"></span>
-      <input type="color" id="tbColor" value="#b3261e" title="لون النص">
-      <button id="tbColorApply">تلوين</button>
-      <button id="tbColorClear">إزالة</button>
+      <details class="grp" data-g="fmt" open>
+        <summary>✏️ تنسيق</summary>
+        <div class="btns">
+          <button id="tbMic" title="إملاء صوتي">🎤</button>
+          <button data-cmd="bold" title="عريض"><b>ع</b></button>
+          <button data-cmd="italic" title="مائل"><i>م</i></button>
+          <button data-cmd="underline" title="تحته خط"><u>خ</u></button>
+          <button data-cmd="superscript" title="أس">x²</button>
+          <button data-cmd="subscript" title="رمز سفلي">x₂</button>
+          <button id="tbFrac">½ كسر</button>
+          <button id="tbRoot">√ جذر</button>
+        </div>
+      </details>
+      <details class="grp" data-g="sci">
+        <summary>🔬 علوم</summary>
+        <div class="btns">
+          <button data-panel="symbols">Ω رموز</button>
+          <button data-panel="chem">⚗️ كيمياء</button>
+          <button data-panel="eq">🧮 معادلة</button>
+          <button data-panel="laws">🧪 قوانين</button>
+          <button data-panel="fig">🔷 أشكال</button>
+        </div>
+      </details>
+      <details class="grp" data-g="ins">
+        <summary>🧩 إدراج</summary>
+        <div class="btns">
+          <button data-panel="img">🖼️ صورة</button>
+          <button data-panel="table">▦ جدول</button>
+          <button id="tbBlank">── فراغ</button>
+        </div>
+      </details>
+      <details class="grp" data-g="clr">
+        <summary>🎨 تلوين</summary>
+        <div class="btns">
+          <input type="color" id="tbColor" value="#b3261e" title="لون النص">
+          <button id="tbColorApply">تلوين</button>
+          <button id="tbColorClear">إزالة</button>
+        </div>
+      </details>
     </div>
     <span id="micStatus" class="meta"></span>
 

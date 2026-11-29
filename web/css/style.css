@@ -5,6 +5,8 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
+html,body{max-width:100%;overflow-x:hidden}
+main,.card,.toolbar-wrap,.toolbar,.row,.grid,.grid2,.panel{min-width:0;max-width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",Tahoma,"Noto Naskh Arabic","Traditional Arabic",Arial,sans-serif;-webkit-text-size-adjust:100%}
 a{color:var(--brand2)}
 code{background:#eef3f5;padding:1px 6px;border-radius:5px;direction:ltr;unicode-bidi:isolate;font-size:.9em}
@@ -56,7 +58,14 @@ label.check{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight
 
 /* شريط الأدوات */
 .toolbar-wrap{position:sticky;top:var(--tabs-h);z-index:40;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:8px;margin-bottom:12px;box-shadow:0 4px 14px rgba(15,76,92,.1)}
-.toolbar{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.toolbar{display:flex;flex-direction:column;gap:5px}
+.toolbar .grp{border:1px solid var(--line);border-radius:12px;background:#fff;margin:0}
+.toolbar .grp summary{padding:7px 12px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--brand);user-select:none}
+.toolbar .grp summary::-webkit-details-marker{display:none}
+.toolbar .grp summary::after{content:"▾";transition:.2s}
+.toolbar .grp[open] summary::after{transform:rotate(180deg)}
+.toolbar .btns{display:flex;flex-wrap:wrap;gap:5px;padding:2px 8px 8px}
+.toolbar .btns button{flex:0 0 auto}
 .toolbar button{border:1.5px solid var(--line);background:#fff;border-radius:9px;min-width:36px;height:36px;padding:0 9px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
 .toolbar button:hover,.toolbar button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 .toolbar .sep{width:1px;height:24px;background:var(--line);margin:0 3px}
