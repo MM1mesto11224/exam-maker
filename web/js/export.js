@@ -64,10 +64,11 @@ EM.exp = (function () {
       let qt = plain(q.html) + (q.type === "mcq" ? "\n" + q.opts.map((o, k) => L.branch[k] + ") " + o).join("  ") : "");
       if (!q.branches.length) rows.push([i + 1, q.type === "mcq" ? "اختيار من متعدد" : "تحرير", qt, "", "", EM.qMark(q), qa]);
       else q.branches.forEach((b, k) => {
-        const kn = { mcq: "اختيار", tf: "صح/خطأ", match: "مزاوجة", ulines: "سطور", head: "عنوان فرعي" }[b.kind] || "";
+        const kn = { mcq: "اختيار", tf: "صح/خطأ", match: "مزاوجة", ulines: "سطور", head: "عنوان فرعي", fill: "أكمل", fix: "صحّح", short: "قصير", para: "فقرة", essay: "مقالي+صورة", cmap: "خارطة مفاهيم" }[b.kind] || "";
         let bt = plain(b.html), ba = plain(b.ans);
         if (b.kind === "mcq") { bt += "\n" + b.opts.map((o, j) => "abcd"[j] + ") " + o).join("  "); ba = "abcd"[b.correct] + ") " + (b.opts[b.correct] || "") + (ba ? " — " + ba : ""); }
-        else if (b.kind === "tf") ba = (b.tf === "F" ? "F" : "T") + (ba ? " — " + ba : "");
+        else if (b.kind === "tf") ba = (b.tf === "F" ? L.tfw[1] : L.tfw[0]) + (ba ? " — " + ba : "");
+        else if (b.kind === "cmap") bt += "\n" + [b.center].concat(String(b.nodes || "").split("\n")).filter(x => x && x.trim()).join(" | ");
         else if (b.kind === "match") bt += "  ⟷  " + b.right;
         rows.push([k ? "" : i + 1, k ? "" : (q.title ? q.title : q.type === "mcq" ? "اختيار من متعدد" : "تحرير"), k ? "" : qt + (q.note ? " (" + q.note + ")" : ""),
           (kn ? kn + " " : "") + (S.design.layout === "exam" ? "" : (L.branch[k] || k + 1)), bt, b.mark === "" ? "" : +b.mark, ba]);
@@ -181,7 +182,7 @@ EM.exp = (function () {
       const col = toHex((/(?:^|;)\s*color:\s*([^;]+)/.exec(st) || [])[1]) || toHex(node.getAttribute && node.getAttribute("color")); if (col) q.color = col;
       return [...node.childNodes].map(n => inline(n, q)).join("");
     }
-    const para = (inner, o) => { o = o || {}; return "<w:p><w:pPr>" + (rtl ? "<w:bidi/>" : "") + (o.keep ? "<w:keepNext/>" : "") + (o.border || "") + "<w:spacing w:after='" + (o.after == null ? 60 : o.after) + "'/>" + (o.jc ? "<w:jc w:val='" + o.jc + "'/>" : "") + "</w:pPr>" + inner + "</w:p>"; };
+    const para = (inner, o) => { o = o || {}; return "<w:p><w:pPr>" + (o.keep ? "<w:keepNext/>" : "") + (o.border || "") + (rtl ? "<w:bidi/>" : "") + "<w:spacing w:after='" + (o.after == null ? 60 : o.after) + "'/>" + (o.jc ? "<w:jc w:val='" + o.jc + "'/>" : "") + "</w:pPr>" + inner + "</w:p>"; };
 
     function table(node) {
       const rows = [...node.querySelectorAll("tr")], cols = Math.max(1, ...rows.map(r => r.children.length)), w = Math.floor(9000 / cols);
@@ -219,7 +220,7 @@ EM.exp = (function () {
     const hp = { b: 1, sz: Math.round(D.hsize * 1.6) }, hn = { sz: Math.round(D.hsize * 1.5) };
     if (exam) rtl = true;
     const info = [[LH.subject, I.subject], [LH.grade, I.grade], [LH.date, I.date], [LH.time, I.time], [LH.total, I.total === "" ? "" : String(I.total)]].filter(x => x[1]);
-    body += "<w:tbl><w:tblPr>" + (rtl ? "<w:bidiVisual/>" : "") + "<w:tblW w:w='5000' w:type='pct'/><w:tblBorders>" + nb + "</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w='3000'/><w:gridCol w='3000'/><w:gridCol w='3000'/></w:tblGrid><w:tr>" +
+    body += "<w:tbl><w:tblPr>" + (rtl ? "<w:bidiVisual/>" : "") + "<w:tblW w:w='5000' w:type='pct'/><w:tblBorders>" + nb + "</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w='3000'/><w:gridCol w:w='3000'/><w:gridCol w:w='3000'/></w:tblGrid><w:tr>" +
       cell((I.ministry ? txt(I.ministry, hn, { after: 0 }) : "") + txt(I.school, hp, { after: 0 })) +
       cell((logoXml ? para(logoXml, { jc: "center", after: 0 }) : "") + (I.year ? txt(I.year, hn, { jc: "center", after: 0 }) : "") + txt(I.term, hp, { jc: "center", after: 0 })) +
       cell(info.map(([k, v]) => para(run(k + ": ", { b: 1, sz: hn.sz }) + run(v, hn), { after: 0 })).join("") || para("")) + "</w:tr></w:tbl>" + (exam ? "" : para("", { after: 0 }));
@@ -230,6 +231,45 @@ EM.exp = (function () {
 
     const bl = k => L.branch[k] || String(k + 1);
     const qColor = toHex(D.qcolor) || "174A7C";
+    /* ---- مساعدات أنواع البنود (صح/خطأ، مزاوجة، مقالي بصورة، خارطة مفاهيم…) ---- */
+    const NOB = "<w:top w:val='nil'/><w:left w:val='nil'/><w:bottom w:val='nil'/><w:right w:val='nil'/><w:insideH w:val='nil'/><w:insideV w:val='nil'/>";
+    const BOX = "<w:top w:val='single' w:sz='4'/><w:left w:val='single' w:sz='4'/><w:bottom w:val='single' w:sz='4'/><w:right w:val='single' w:sz='4'/><w:insideH w:val='single' w:sz='4'/><w:insideV w:val='single' w:sz='4'/>";
+    const dottedW = n => { let o = ""; for (let k = 0; k < Math.min(n, 12); k++) o += "<w:p><w:pPr><w:pBdr><w:bottom w:val='dotted' w:sz='6' w:space='1' w:color='888888'/></w:pBdr><w:spacing w:after='120'/></w:pPr></w:p>"; return o; };
+    const markTxt = b => num(b.mark) ? run("   (" + num(b.mark) + (L.pts ? " " + L.pts : "") + ")", {}) : "";
+    async function picXml(src, pct) {
+      if (!src) return "";
+      const body = await prepare("<img src='" + src + "'>"), i = body.querySelector("img");
+      return i ? addImage(i.getAttribute("src"), +i.getAttribute("data-w"), +i.getAttribute("data-h"), pct) : "";
+    }
+    const cmapXml = async (b, key) => { const x = await picXml(b.img || EM.cmapImg(b, key), 92); return x ? para(x, { jc: "center" }) : ""; };
+    /* جدول من خليتين: النص في جهة والصورة في الجهة المختارة (يمين/يسار الصفحة) */
+    function sideTable(textXml, imgXml, b) {
+      const wi = Math.round(9000 * (b.imgW || 40) / 100), wt = Math.max(2000, 9000 - wi - 120), imgFirst = (b.imgSide === "r") === rtl;
+      const cell = (w, inner) => "<w:tc><w:tcPr><w:tcW w:w='" + w + "' w:type='dxa'/></w:tcPr>" + inner + "</w:tc>";
+      const cells = imgFirst ? cell(wi, para(imgXml, { after: 0, jc: "center" })) + cell(wt, textXml) : cell(wt, textXml) + cell(wi, para(imgXml, { after: 0, jc: "center" }));
+      return "<w:tbl><w:tblPr>" + (rtl ? "<w:bidiVisual/>" : "") + "<w:tblW w:w='5000' w:type='pct'/><w:tblBorders>" + NOB + "</w:tblBorders></w:tblPr><w:tblGrid>" +
+        (imgFirst ? "<w:gridCol w:w='" + wi + "'/><w:gridCol w:w='" + wt + "'/>" : "<w:gridCol w:w='" + wt + "'/><w:gridCol w:w='" + wi + "'/>") + "</w:tblGrid><w:tr>" + cells + "</w:tr></w:tbl>" + para("", { after: 40 });
+    }
+    /* مزاوجة: عمود (أ) مرقّم وعمود (ب) بحروف */
+    function matchTbl(grp, tags) {
+      const c = t => "<w:tc><w:tcPr><w:tcW w:w='4500' w:type='dxa'/></w:tcPr>" + t + "</w:tc>";
+      const rows = "<w:tr>" + c(para(run(L.partA, { b: 1 }), { jc: "center", after: 0 })) + c(para(run(L.partB, { b: 1 }), { jc: "center", after: 0 })) + "</w:tr>" +
+        grp.map((m, k) => "<w:tr>" + c(para(run(tags[k] + " ", { b: 1 }) + run(plain(m.html) + "   (     )", {}), { after: 20 })) + c(para(run(bl(k) + ") ", { b: 1 }) + run(m.right, {}), { after: 20 })) + "</w:tr>").join("");
+      return "<w:tbl><w:tblPr>" + (rtl ? "<w:bidiVisual/>" : "") + "<w:tblW w:w='5000' w:type='pct'/><w:tblBorders>" + BOX + "</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w='4500'/><w:gridCol w:w='4500'/></w:tblGrid>" + rows + "</w:tbl>" + para("", { after: 20 });
+    }
+    /* بند كامل: نصّه + (صح/خطأ) + درجته + ذيله حسب النوع */
+    async function branchXml(b, pre, exam) {
+      const suf = (b.kind === "tf" && !(exam && /^(fr|tr)$/.test(D.lang)) ? run("    (          )", { b: 1 }) : "") + markTxt(b);
+      let out = blocks(await prepare(b.html), pre, suf);
+      if (b.kind === "mcq") {
+        if (exam) { const o = b.opts.map((t, j) => "abcd"[j] + (D.lang === "tr" ? ") " : ". ") + (t || "…………")); out += para(run("      " + o.slice(0, 2).join("          "), {}), { after: 0 }) + para(run("      " + o.slice(2).join("          "), {}), {}); }
+        else out += para(run("      " + b.opts.map((o, j) => bl(j) + ") " + (o || "……………")).join("      "), {}));
+      }
+      if (b.kind === "cmap") out += await cmapXml(b, false);
+      else out += dottedW(EM.kindLines(b));
+      if (b.kind === "essay" && b.img) { const px = await picXml(b.img, Math.round((b.imgW || 40) * 0.92)); if (px) return sideTable(out, px, b); }
+      return out;
+    }
     async function questions(key) {
       let out = "";
       for (let i = 0; i < S.questions.length; i++) {
@@ -242,8 +282,8 @@ EM.exp = (function () {
           for (let k = 0; k < q.branches.length; k++) {
             const b = q.branches[k];
             if (b.kind === "head") { out += txt(plain(b.html), { b: 1 }, { keep: true }); continue; }
-            out += blocks(await prepare(b.html), run(labs[k] + "- ", { b: 1 }), num(b.mark) ? run("   (" + num(b.mark) + ")", {}) : "");
-            if (b.kind === "mcq") out += para(run("      " + b.opts.map((o, j) => bl(j) + ") " + (o || "……………")).join("      "), {}));
+            if (b.kind === "match") { const st = k, grp = [b]; while (q.branches[k + 1] && q.branches[k + 1].kind === "match") grp.push(q.branches[++k]); out += matchTbl(grp, grp.map((_, j) => labs[st + j] + "-")); continue; }
+            out += await branchXml(b, run(labs[k] + "- ", { b: 1 }), false);
           }
           const n = q.lines === "" ? +D.lines || 0 : +q.lines || 0;
           for (let k = 0; k < Math.min(n, 12); k++) out += "<w:p><w:pPr><w:pBdr><w:bottom w:val='dotted' w:sz='6' w:space='1' w:color='888888'/></w:pBdr><w:spacing w:after='120'/></w:pPr></w:p>";
@@ -252,8 +292,10 @@ EM.exp = (function () {
           if (plain(q.ans)) out += blocks(await prepare(q.ans));
           { const labs = EM.stdLabels(q, L);
             for (let k = 0; k < q.branches.length; k++) { const b = q.branches[k]; if (b.kind === "head") continue;
-              const pre = b.kind === "mcq" && b.opts[b.correct] ? bl(b.correct) + ") " + b.opts[b.correct] + "  " : "";
-              if (plain(b.ans) || pre) out += blocks(await prepare(b.ans), run(labs[k] + "- ", { b: 1 }) + run(pre, {})); } }
+              let pre = b.kind === "mcq" && b.opts[b.correct] ? bl(b.correct) + ") " + b.opts[b.correct] + "  " : "";
+              if (b.kind === "tf") pre = L.tfw[b.tf === "F" ? 1 : 0] + "  ";
+              const pic = b.kind === "cmap" ? await cmapXml(b, true) : "";
+              if (plain(b.ans) || pre || pic) out += blocks(await prepare(b.ans), run(labs[k] + "- ", { b: 1 }) + run(pre, { b: 1 })) + pic; } }
         }
       }
       return out;
@@ -276,12 +318,22 @@ EM.exp = (function () {
 
     /* ---- نمط الإنكليزية/الفرنسية: قسم بعمودين ---- */
     const pgb = D.frame && D.frame !== "f-none" ? "<w:pgBorders w:offsetFrom='page'>" + ["top", "left", "bottom", "right"].map(x => "<w:" + x + " w:val='single' w:sz='" + (D.frame === "f-thick" || D.frame === "f-ornate" ? 24 : 12) + "' w:space='20' w:color='" + (toHex(D.hcolor) || "174A7C") + "'/>").join("") + "</w:pgBorders>" : "";
-    const pg = (cols, cont) => (cont ? "<w:type w:val='continuous'/>" : "") + "<w:pgSz w:w='11906' w:h='16838'/><w:pgMar w:top='850' w:right='1000' w:bottom='850' w:left='1000' w:header='500' w:footer='500' w:gutter='0'/>" + pgb + (cols === 2 && D.lang !== "fr" ? "<w:cols w:num='2' w:sep='1' w:space='420'/>" : "");
+    const pg = (cols, cont) => (cont ? "<w:type w:val='continuous'/>" : "") + "<w:pgSz w:w='11906' w:h='16838'/><w:pgMar w:top='850' w:right='1000' w:bottom='850' w:left='1000' w:header='500' w:footer='500' w:gutter='0'/>" + pgb + (cols === 2 && !/^(fr|tr)$/.test(D.lang) ? "<w:cols w:num='2' w:sep='1' w:space='420'/>" : "");
     let finalSect = null;
     if (exam) {
       const nums = EM.paper.examNumbers(S), OL = "abcd";
       const dotted = n => { let o = ""; for (let k = 0; k < Math.min(n, 12); k++) o += "<w:p><w:pPr><w:pBdr><w:bottom w:val='dotted' w:sz='6' w:space='1' w:color='888888'/></w:pBdr><w:spacing w:after='120'/></w:pPr></w:p>"; return o; };
-      const secTitle = (q, i) => { const m = num(EM.qMark(q)); return para(run((q.tag || String.fromCharCode(65 + (i % 26)) + ".") + (q.title ? " " + q.title : ""), { b: 1, u: 1 }) + (m !== "" ? run("  (" + m + " " + L.marks + ")", { b: 1 }) : ""), { keep: true, after: 60 }); };
+      const fl = /^(fr|tr)$/.test(D.lang), sfx = D.lang === "fr" ? "-" : ".";
+      /* الفرنسية والتركية: سطر الجزء بخط عريض ثم سطر التعليمة مسطّرًا مع الدرجة؛ الإنكليزية: العنوان مسطّر */
+      const secTitle = (q, i, key) => {
+        const m = num(EM.qMark(q)), mk = m !== "" ? run("  (" + m + " " + L.marks + ")", { b: 1 }) : "", tag = q.tag || String.fromCharCode(65 + (i % 26)) + ".";
+        if (fl && !key) {
+          const rm = /^([IVX]+)/.exec(tag), ptag = rm ? rm[1] + "-" : tag;
+          return (q.title ? para(run(ptag + " " + q.title, { b: 1 }) + (q.note ? "" : mk), { keep: true, after: 40 }) : "") +
+            (q.note ? para(run(tag + " " + q.note, { b: 1, u: 1 }) + mk, { keep: true, after: 60 }) : (!q.title ? para(run(tag, { b: 1 }) + mk, { keep: true, after: 60 }) : ""));
+        }
+        return para(run(tag + (q.title ? " " + q.title : ""), { b: 1, u: 1 }) + mk, { keep: true, after: 60 }) + (!key && q.note ? txt(q.note, { u: 1 }, { keep: true }) : "");
+      };
       const NB = "<w:top w:val='nil'/><w:left w:val='nil'/><w:bottom w:val='nil'/><w:right w:val='nil'/><w:insideH w:val='nil'/><w:insideV w:val='nil'/>";
       const mtable = (grp, key) => {
         const c = t => "<w:tc><w:tcPr><w:tcW w:w='2400' w:type='dxa'/></w:tcPr>" + t + "</w:tc>";
@@ -292,24 +344,21 @@ EM.exp = (function () {
       async function examSections(key) {
         let out = "";
         for (let i = 0; i < S.questions.length; i++) {
-          const q = S.questions[i]; out += secTitle(q, i);
-          if (!key && q.note) out += txt(q.note, { u: 1 }, { keep: true });
+          const q = S.questions[i]; out += secTitle(q, i, key);
           if (!key && plain(q.html)) out += blocks(await prepare(q.html));
           if (key && plain(q.ans)) out += blocks(await prepare(q.ans));
           const br = q.branches;
           for (let k = 0; k < br.length; k++) {
-            const b = br[k], n = nums.get(b.id), pre = run(n + ". ", { b: 1 });
+            const b = br[k], n = nums.get(b.id), pre = run(n + sfx + " ", { b: 1 });
             if (b.kind === "head") { if (!key) out += txt(plain(b.html), { b: 1 }, { keep: true }); continue; }
             if (b.kind === "match") { const grp = [b]; while (br[k + 1] && br[k + 1].kind === "match") grp.push(br[++k]); out += mtable(grp, key); continue; }
             if (key) {
-              let a = b.kind === "mcq" ? OL[b.correct] + ". " + (b.opts[b.correct] || "") : b.kind === "tf" ? (b.tf === "F" ? "F" : "T") : "";
+              let a = b.kind === "mcq" ? OL[b.correct] + ". " + (b.opts[b.correct] || "") : b.kind === "tf" ? L.tfw[b.tf === "F" ? 1 : 0] : "";
               const t = plain(b.ans); if (t) a += (a ? " — " : "") + t;
-              out += para(pre + run(a || "—", {}), { after: 40 }); continue;
+              const pic = b.kind === "cmap" ? await cmapXml(b, true) : "";
+              out += para(pre + run(a || (pic ? "" : "—"), {}), { after: 40 }) + pic; continue;
             }
-            out += blocks(await prepare(b.html), pre, (b.kind === "tf" && D.lang !== "fr" ? run("    ( )", { b: 1 }) : "") + (num(b.mark) ? run("   (" + num(b.mark) + (D.lang === "fr" ? " pts" : "") + ")", {}) : ""));
-            if (b.kind === "mcq") { const o = b.opts.map((t, j) => t ? OL[j] + ". " + t : ""); out += para(run("      " + [o[0], o[1]].filter(Boolean).join("          "), {}), { after: 0 }) + para(run("      " + [o[2], o[3]].filter(Boolean).join("          "), {}), {}); }
-            else if (b.kind === "ulines") out += dotted(b.lines === "" ? 2 : +b.lines);
-            else if (+b.lines > 0) out += dotted(+b.lines);
+            out += await branchXml(b, pre, true);
           }
         }
         return out;

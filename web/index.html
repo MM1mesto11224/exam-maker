@@ -38,13 +38,13 @@
 <section class="panel on" id="tab-info">
   <div class="card">
     <h2>📚 قوالب المواد الجاهزة</h2>
-    <div class="meta hint">اختر المادة ثم الصف ثم الفرع (إن وُجد) ليُحمَّل هيكل الامتحان الجاهز: عناوين الأسئلة ودرجاتها وأنواع البنود، لتكتب أنت الأسئلة داخلها.</div>
+    <div class="meta hint">اختر المادة ثم الصف (والفرع إن وُجد): يُحمَّل هيكل الامتحان الجاهز تلقائيًا بمجرد اكتمال الاختيار — عناوين الأسئلة ودرجاتها وأنواع البنود — لتكتب أنت الأسئلة داخلها.</div>
     <div class="grid">
       <label>المادة<select id="tplSubject"></select></label>
       <label>الصف<select id="tplGrade"></select></label>
       <label id="tplBranchWrap">الفرع / النموذج<select id="tplBranch"></select></label>
     </div>
-    <div class="actions"><button class="btn green grow" id="btnTpl">📥 تحميل القالب</button></div>
+    <div class="actions"><button class="btn ghost grow" id="btnTpl">↻ إعادة تحميل القالب (يمسح ما كتبته في الأسئلة)</button></div>
     <div class="meta" id="tplInfo" style="margin-top:6px"></div>
   </div>
   <div class="card">
@@ -147,8 +147,9 @@
 
   <div class="card">
     <h2>الأسئلة <span class="meta" id="qCount"></span></h2>
-    <div class="meta hint">اضغط داخل أي نص (سؤال أو فرع أو إجابة) لتنشيط شريط الأدوات عليه، ثم أدرج ما تريد في مكان المؤشر.</div>
+    <div class="meta hint">اضغط داخل أي نص (سؤال أو فرع أو إجابة) لتنشيط شريط الأدوات عليه، ثم أدرج ما تريد في مكان المؤشر. لكل بند نوعه: صح/خطأ، أكمل الفراغات، صحّح ما تحته خط، صِل بين العبارات، سؤال قصير، سؤال فقرة، مقالي مع صورة مجاورة، خارطة مفاهيم.</div>
     <div id="qList"></div>
+    <input type="file" id="branchImgFile" accept="image/*" hidden>
     <div class="actions">
       <button class="btn green grow" id="btnAddQ">➕ إضافة سؤال</button>
       <button class="btn ghost" id="btnDemo">🧪 مثال جاهز</button>
@@ -186,7 +187,7 @@
 <section class="panel" id="tab-design">
   <div class="card">
     <h2>نمط ورقة اللغات</h2>
-    <div class="meta hint">أقسام A وB وC بعمودين وترقيم متسلسل وكليشة عربية، مع أنواع أسئلة: اختيار من متعدد وصح/خطأ ومزاوجة وسطور نقطية.</div>
+    <div class="meta hint">أقسام A وB وC بعمودين وترقيم متسلسل وكليشة عربية، مع أنواع أسئلة: اختيار من متعدد وصح/خطأ ومزاوجة وسطور نقطية. الفرنسية والتركية بعمود واحد وأجزاء I- وII- وIII-.</div>
     <div class="actions">
       <button class="btn grow" id="btnStyleEn">🇬🇧 نمط امتحان الإنكليزية</button>
       <button class="btn grow" id="btnStyleFr">🇫🇷 نمط امتحان الفرنسية</button>
@@ -203,7 +204,7 @@
         <option value="Tahoma,sans-serif">Tahoma</option>
         <option value="Arial,sans-serif">Arial</option>
       </select></label>
-      <label>لغة الورقة المطبوعة<select data-bind="design.lang"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option></select></label>
+      <label>لغة الورقة المطبوعة<select data-bind="design.lang"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="tr">Türkçe</option></select></label>
       <label>تصميم الكليشة<select data-bind="design.head">
         <option value="classic">كلاسيكي</option><option value="band">شريط ملوّن</option><option value="center">وسطي رسمي</option><option value="gold">ذهبي</option></select></label>
       <label>إطار الورقة<select data-bind="design.frame">

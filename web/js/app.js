@@ -59,6 +59,44 @@
 
   /* ---------- بطاقات الأسئلة ---------- */
   const rich = (f, ph, html) => "<div class='rich' contenteditable='true' data-f='" + f + "' data-ph='" + ph + "'>" + (html || "") + "</div>";
+  /* نص إرشادي لكل نوع بند */
+  const PH = { head: "العنوان الفرعي، مثال: Write true (T) or false (F)", match: "عنصر العمود (أ)…", fill: "اكتب الجملة وضع فراغات بزر «── فراغ»…",
+    fix: "اكتب العبارة وضع خطًّا تحت الخطأ بزر (خ)…", short: "نص السؤال القصير…", para: "نص السؤال (إجابته فقرة من عدة أسطر)…", essay: "نص السؤال المقالي…",
+    cmap: "تعليمة الخارطة، مثال: أكمل خريطة المفاهيم الآتية…", tf: "العبارة (صح أم خطأ)…" };
+  const linesKinds = ["text", "ulines", "fill", "fix", "short", "para", "essay"];
+  function branchHtml(q, b, k, lbl, ln) {
+    const L = EM.LABELS.ar, tfw = EM.LABELS[EM.S.design.lang === "ar" ? "ar" : EM.S.design.lang].tfw;
+    const kinds = Object.keys(EM.KINDS);
+    let h = "<div class='branch' data-bid='" + b.id + "'><div class='bhead'><span class='blabel'>" + lbl + "</span>" +
+      "<select data-f='bkind' style='width:auto;padding:4px'>" + kinds.map(x => "<option value='" + x + "'" + (b.kind === x ? " selected" : "") + ">" + EM.KINDS[x] + "</option>").join("") + "</select>" +
+      "<label class='meta' style='display:flex;gap:4px;align-items:center'>درجة <input class='mk' type='number' step='0.5' min='0' data-f='bmark' value='" + E(b.mark) + "' style='width:64px;padding:4px'></label>" +
+      "<span style='flex:1'></span><button class='iconbtn' data-act='delb' title='حذف الفرع'>✕</button></div>" +
+      rich("html", PH[b.kind] || "نص الفرع…", b.html);
+    if (b.kind === "mcq") h += "<div class='mcqopts'>" + b.opts.map((o, j) => "<div><input type='radio' name='bc" + b.id + "' data-f='bcorrect' data-k='" + j + "' " + (b.correct === j ? "checked" : "") + " title='الإجابة الصحيحة'><b>" + "abcd"[j] + ")</b><input data-f='bopt' data-k='" + j + "' value='" + E(o) + "' placeholder='الخيار' style='direction:ltr;text-align:left'></div>").join("") + "</div>";
+    if (b.kind === "tf") h += "<label class='meta'>الإجابة الصحيحة <select data-f='btf' style='width:auto'><option value='T'" + (b.tf === "T" ? " selected" : "") + ">" + tfw[0] + "</option><option value='F'" + (b.tf === "F" ? " selected" : "") + ">" + tfw[1] + "</option></select></label>";
+    if (b.kind === "match") h += "<input data-f='bright' placeholder='ما يقابله في العمود (ب) في هذا السطر' value='" + E(b.right) + "' style='margin-top:6px'>";
+    if (b.kind === "essay") {
+      h += "<div class='meta' style='margin-top:6px'>" +
+        "<button class='btn sm ghost' data-act='bimg'>🖼️ " + (b.img ? "تغيير الصورة المجاورة" : "إضافة صورة مجاورة") + "</button>" +
+        (b.img ? " <button class='btn sm danger' data-act='bimgdel'>إزالة</button>" : "") + "</div>";
+      if (b.img) h += "<div class='meta' style='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px'><img src='" + b.img + "' alt='' style='max-height:70px;border:1px solid #ccc;border-radius:6px'>" +
+        "<label>العرض <b>" + b.imgW + "</b>% <input type='range' min='15' max='80' data-f='bimgw' value='" + b.imgW + "'></label>" +
+        "<label>مكان الصورة <select data-f='bimgside' style='width:auto'><option value='r'" + (b.imgSide === "r" ? " selected" : "") + ">يمين</option><option value='l'" + (b.imgSide === "l" ? " selected" : "") + ">يسار</option></select></label></div>";
+    }
+    if (b.kind === "cmap") {
+      const prev = b.img || EM.cmapImg(b, true);
+      h += "<div class='meta' style='margin-top:6px'>ابنِ الخارطة هنا أو ارفع صورة جاهزة (الصورة المرفوعة تُطبع بدل المبنيّة):</div>" +
+        "<input data-f='bcenter' placeholder='الفكرة المركزية (أعلى الخارطة)' value='" + E(b.center) + "' style='margin-top:4px'>" +
+        "<textarea data-f='bnodes' rows='5' placeholder='كل سطر بند في الخارطة. سطر يبدأ بـ «-» يصبح فرعًا تحت البند السابق. ضع * قبل بند ليبقى ظاهرًا مهما كان الإعداد.' style='width:100%;margin-top:4px'>" + E(b.nodes) + "</textarea>" +
+        "<label class='meta' style='display:flex;gap:6px;align-items:center;margin-top:4px'><input type='checkbox' data-f='bcmblank'" + (b.cmBlank ? " checked" : "") + "> اترك خانات الخارطة فارغة ليملأها الطالب (تظهر معبّأة في نموذج الإجابة)</label>" +
+        "<div class='meta' style='margin-top:4px'><button class='btn sm ghost' data-act='bimg'>🖼️ " + (b.img ? "تغيير صورة الخارطة" : "رفع صورة خارطة") + "</button>" +
+        (b.img ? " <button class='btn sm danger' data-act='bimgdel'>إزالة الصورة</button>" : "") + "</div>" +
+        (prev ? "<img data-cmprev src='" + prev + "' alt='' style='max-width:100%;border:1px solid #ccc;border-radius:6px;margin-top:6px;background:#fff'>" : "");
+    }
+    if (linesKinds.includes(b.kind)) h += "<label class='meta'>سطور نقطية تحته <input type='number' min='0' max='12' data-f='blines' value='" + E(b.lines) + "' placeholder='" + EM.kindLines(Object.assign({}, b, { lines: "" })) + "' style='width:70px;padding:4px'></label>";
+    if (b.kind !== "head") h += "<details class='ans'><summary>✔ نموذج إجابة الفرع" + (b.kind === "match" ? " (مثال: c)" : "") + "</summary>" + rich("ans", "الإجابة النموذجية…", b.ans).replace("class='rich'", "class='rich ansed'") + "</details>";
+    return h + "</div>";
+  }
   function qCardHtml(q, i) {
     const L = EM.LABELS.ar;
     let h = "<div class='qcard' data-id='" + q.id + "'><div class='qhead'><span class='qtitle'>" + E(EM.qName(i, "ar")) + "</span>" +
@@ -75,22 +113,12 @@
     const exam = EM.S.design.layout === "exam";
     let bn = 0;
     q.branches.forEach((b, k) => {
-      const kinds = Object.keys(EM.KINDS).filter(x => exam || x === "text" || x === "mcq" || x === b.kind);
       const lbl = exam ? (b.kind === "head" ? "•" : "#" + (++bn)) : L.branch[k];
-      h += "<div class='branch' data-bid='" + b.id + "'><div class='bhead'><span class='blabel'>" + lbl + "</span>" +
-        "<select data-f='bkind' style='width:auto;padding:4px'>" + kinds.map(x => "<option value='" + x + "'" + (b.kind === x ? " selected" : "") + ">" + EM.KINDS[x] + "</option>").join("") + "</select>" +
-        "<label class='meta' style='display:flex;gap:4px;align-items:center'>درجة <input class='mk' type='number' step='0.5' min='0' data-f='bmark' value='" + E(b.mark) + "' style='width:64px;padding:4px'></label>" +
-        "<span style='flex:1'></span><button class='iconbtn' data-act='delb' title='حذف الفرع'>✕</button></div>" +
-        rich("html", b.kind === "head" ? "العنوان الفرعي، مثال: Write true (T) or false (F)" : b.kind === "match" ? "عنصر العمود (A)…" : "نص الفرع…", b.html);
-      if (b.kind === "mcq") h += "<div class='mcqopts'>" + b.opts.map((o, j) => "<div><input type='radio' name='bc" + b.id + "' data-f='bcorrect' data-k='" + j + "' " + (b.correct === j ? "checked" : "") + " title='الإجابة الصحيحة'><b>" + "abcd"[j] + ")</b><input data-f='bopt' data-k='" + j + "' value='" + E(o) + "' placeholder='الخيار' style='direction:ltr;text-align:left'></div>").join("") + "</div>";
-      if (b.kind === "tf") h += "<label class='meta'>الإجابة الصحيحة <select data-f='btf' style='width:auto'><option value='T'" + (b.tf === "T" ? " selected" : "") + ">True (T)</option><option value='F'" + (b.tf === "F" ? " selected" : "") + ">False (F)</option></select></label>";
-      if (b.kind === "match") h += "<input data-f='bright' placeholder='عنصر العمود (B) في هذا السطر' value='" + E(b.right) + "' style='margin-top:6px;direction:ltr;text-align:left'>";
-      if (b.kind === "ulines" || b.kind === "text") h += "<label class='meta'>سطور نقطية تحته <input type='number' min='0' max='12' data-f='blines' value='" + E(b.lines) + "' placeholder='" + (b.kind === "ulines" ? "2" : "0") + "' style='width:70px;padding:4px'></label>";
-      if (b.kind !== "head") h += "<details class='ans'><summary>✔ نموذج إجابة الفرع" + (b.kind === "match" ? " (مثال: c)" : "") + "</summary>" + rich("ans", "الإجابة النموذجية…", b.ans).replace("class='rich'", "class='rich ansed'") + "</details>";
-      h += "</div>";
+      h += branchHtml(q, b, k, lbl);
     });
     h += "<details class='ans'><summary>✔ نموذج إجابة السؤال" + (q.ans ? " •" : "") + "</summary>" + rich("ans", "الإجابة النموذجية…", q.ans).replace("class='rich'", "class='rich ansed'") + "</details>";
-    h += "<div class='qfoot'><button class='btn sm ghost' data-act='addb'>➕ فرع</button>" + (exam ? "<button class='btn sm ghost' data-act='addhead'>➕ عنوان فرعي</button>" : "") + +
+    h += "<div class='qfoot'><select data-f='addkind' style='width:auto'><option value=''>➕ إضافة بند…</option>" +
+      Object.keys(EM.KINDS).map(x => "<option value='" + x + "'>" + EM.KINDS[x] + "</option>").join("") + "</select>" +
       "<label class='meta'>النوع <select data-f='type'><option value='normal'" + (q.type === "normal" ? " selected" : "") + ">تحرير</option><option value='mcq'" + (q.type === "mcq" ? " selected" : "") + ">اختيار من متعدد</option></select></label>" +
       "<label class='meta'>سطور الإجابة <input type='number' min='0' max='12' data-f='lines' value='" + E(q.lines) + "' placeholder='افتراضي' style='width:78px;padding:4px'></label></div></div>";
     return h;
@@ -102,13 +130,13 @@
   const findQ = id => EM.S.questions.find(q => q.id === id);
 
 
-  /* ---------- نمط الإنكليزية / الفرنسية ---------- */
+  /* ---------- نمط الإنكليزية / الفرنسية / التركية ---------- */
   function applyStyle(kind) {
     const d = EM.S.design;
     if (kind === "std") Object.assign(d, { layout: "std", lang: "ar", font: "'Traditional Arabic',serif", size: 17, marksTable: true, sep: "orn", frame: "f-double" });
     else Object.assign(d, { layout: "exam", lang: kind, font: "Arial,sans-serif", size: 12.5, lineH: 1.5, qgap: 3, padTop: 10, frame: "f-thick", sep: "none", marksTable: false, instr: false, phrase: "", lines: 0, hsize: 13 });
     EM.save(); bindAll(); renderQuestions(); if ($("tab-output").classList.contains("on")) renderPreview();
-    EM.toast(kind === "std" ? "عدنا إلى النمط العادي" : "تم تطبيق نمط " + (kind === "en" ? "الإنكليزية" : "الفرنسية"));
+    EM.toast(kind === "std" ? "عدنا إلى النمط العادي" : "تم تطبيق نمط " + ({ en: "الإنكليزية", fr: "الفرنسية", tr: "التركية" }[kind] || kind));
   }
   function loadLangDemo(lang) {
     if (EM.S.questions.some(q => q.html || q.branches.length) && !confirm("سيُستبدل محتوى الأسئلة الحالي بنموذج جاهز. متابعة؟")) return;
@@ -150,43 +178,77 @@
   }
 
 
-  /* ---------- قوالب المواد (قائمة منسدلة: المادة ← الصف ← الفرع) ---------- */
+  /* ---------- قوالب المواد (قائمة منسدلة: المادة ← الصف ← الفرع) — تُحمَّل تلقائيًا عند اكتمال الاختيار ---------- */
   function initTemplates() {
     const E0 = EM.tplEntries(), selS = $("tplSubject"), selG = $("tplGrade"), selB = $("tplBranch");
     const opt = (v, t) => "<option value='" + E(v) + "'>" + E(t || v) + "</option>";
+    const ph = t => "<option value=''>" + t + "</option>";
     const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
     const byOrder = (a, ord) => a.slice().sort((x, y) => { const i = ord.indexOf(x), j = ord.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
     const subjects = byOrder(uniq(E0.map(e => e.s)), EM.TPL_SUBJECT_ORDER);
-    selS.innerHTML = subjects.map(x => opt(x)).join("");
-    function fillGrades() {
-      const gs = byOrder(uniq(E0.filter(e => e.s === selS.value).map(e => e.g)), EM.TPL_GRADE_ORDER);
-      selG.innerHTML = gs.map(x => opt(x)).join(""); fillBranches();
-    }
-    function fillBranches() {
-      const bs = uniq(E0.filter(e => e.s === selS.value && e.g === selG.value).map(e => e.b));
-      selB.innerHTML = bs.map(x => opt(x, x || "—")).join("");
-      $("tplBranchWrap").hidden = bs.length === 1 && bs[0] === "";
-      info();
-    }
+    selS.innerHTML = ph("— اختر المادة —") + subjects.map(x => opt(x)).join("");
+    selG.innerHTML = ph("— اختر الصف —"); selB.innerHTML = ph("—");
+    $("tplBranchWrap").hidden = true;
     const cur = () => E0.find(e => e.s === selS.value && e.g === selG.value && e.b === selB.value);
+    const sigOf = qs => JSON.stringify(qs, (k, v) => k === "id" ? undefined : v);
+    let lastSig = null;
     function info() {
       const e = cur(); if (!e) return $("tplInfo").textContent = "";
       const n = e.t.qs.length, tot = e.t.total;
       $("tplInfo").textContent = "الجهة: " + e.t.ministry + " — " + n + " أقسام — الدرجة الكلية " + tot + (e.t.time ? " — الزمن: " + e.t.time : "") +
-        (e.t.gs ? " — هذا القالب يخدم الصفوف: " + e.t.gs.join("، ") : "") + (e.t.L ? " — نمط لغات (عمودان)" : "");
+        (e.t.gs ? " — هذا القالب يخدم الصفوف: " + e.t.gs.join("، ") : "") + (e.t.L ? " — نمط لغات" : "");
     }
-    selS.addEventListener("change", fillGrades); selG.addEventListener("change", fillBranches); selB.addEventListener("change", info);
-    $("btnTpl").addEventListener("click", () => {
+    /* تطبيق القالب. force=true: من زر إعادة التحميل. يُسأل المستخدم فقط إن كان قد كتب شيئًا فوق القالب السابق */
+    function load(force) {
       const e = cur(); if (!e) return;
-      if (EM.S.questions.some(q => q.html || q.branches.length) && !confirm("سيُستبدل محتوى الأسئلة الحالي بهيكل القالب (تبقى بيانات المدرسة والمدرّس والشعار). متابعة؟")) return;
+      const touched = EM.S.questions.some(q => q.html || q.branches.some(b => (b.kind !== "head" && b.html) || b.opts.some(Boolean) || b.img || b.center || b.nodes)) && sigOf(EM.S.questions) !== lastSig;
+      if (touched && !confirm("سيُستبدل محتوى الأسئلة الحالي بهيكل القالب (تبقى بيانات المدرسة والمدرّس والشعار). متابعة؟")) return;
       const t = e.t;
       if (t.L) applyStyle(t.L); else if (EM.S.design.layout === "exam") applyStyle("std");
       EM.S.questions = EM.tplBuild(t);
       Object.assign(EM.S.info, { ministry: t.ministry, subject: t.s, grade: EM.tplGradeHeader(e), time: t.time || "", total: t.total, poet: "", verses: t.verses || "" });
+      lastSig = sigOf(EM.S.questions);
       EM.save(); bindAll(); renderQuestions(); renderMarks && renderMarks();
-      EM.toast("تم تحميل قالب " + t.s + (e.g !== "عام (حسب الصف)" ? " — " + e.g : "")); 
+      EM.toast("تم تحميل قالب " + t.s + (e.g !== "عام (حسب الصف)" ? " — " + e.g : "") + (e.b ? " — " + e.b : ""));
+    }
+    function fillGrades() {
+      const gs = byOrder(uniq(E0.filter(e => e.s === selS.value).map(e => e.g)), EM.TPL_GRADE_ORDER);
+      if (!selS.value) { selG.innerHTML = ph("— اختر الصف —"); selB.innerHTML = ph("—"); $("tplBranchWrap").hidden = true; return info(); }
+      selG.innerHTML = (gs.length > 1 ? ph("— اختر الصف —") : "") + gs.map(x => opt(x)).join("");
+      fillBranches();
+    }
+    function fillBranches() {
+      const bs = uniq(E0.filter(e => e.s === selS.value && e.g === selG.value).map(e => e.b));
+      if (!selG.value) { selB.innerHTML = ph("—"); $("tplBranchWrap").hidden = true; return info(); }
+      selB.innerHTML = (bs.length > 1 ? ph("— اختر —") : "") + bs.map(x => opt(x, x || "—")).join("");
+      $("tplBranchWrap").hidden = bs.length === 1 && bs[0] === "";
+      info(); if (cur()) load();   // مادة وصف (وفرع إن وُجد) تكفي: يُحمَّل القالب مباشرة
+    }
+    selS.addEventListener("change", fillGrades); selG.addEventListener("change", fillBranches);
+    selB.addEventListener("change", () => { info(); if (cur()) load(); });
+    $("btnTpl").addEventListener("click", () => { if (!cur()) return EM.toast("اختر المادة والصف أولًا", true); lastSig = null; load(true); });
+  }
+
+  /* ---------- رفع صورة بند (مقالي مجاور / خارطة مفاهيم) ---------- */
+  let pendingImg = null;
+  function initBranchImage(onDone) {
+    $("branchImgFile").addEventListener("change", e => {
+      const f = e.target.files[0]; e.target.value = ""; const b = pendingImg; pendingImg = null; if (!f || !b) return;
+      const fr = new FileReader();
+      fr.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+          const x = c.getContext("2d"), jpg = /jpe?g/i.test(f.type); if (jpg) { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
+          x.drawImage(im, 0, 0, c.width, c.height);
+          b.img = c.toDataURL(jpg ? "image/jpeg" : "image/png", 0.88); EM.save(); onDone();
+        };
+        im.onerror = () => EM.toast("تعذّر قراءة الصورة", true);
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(f);
     });
-    fillGrades();
   }
 
   function initQuestions() {
@@ -194,11 +256,13 @@
     const ctx = el => {
       const card = el.closest(".qcard"); if (!card) return {};
       const q = findQ(card.dataset.id), br = el.closest(".branch");
-      return { card, q, b: br && q ? q.branches.find(x => x.id === br.dataset.bid) : null };
+      return { card, q, b: br && q ? q.branches.find(x => x.id === br.dataset.bid) : null, br };
     };
+    let cmT = null;
+    const refreshCmap = (br, b) => { clearTimeout(cmT); cmT = setTimeout(() => { const im = br && br.querySelector("[data-cmprev]"), src = b.img || EM.cmapImg(b, true); if (im && src) im.src = src; }, 400); };
     list.addEventListener("input", e => {
       const el = e.target, f = el.dataset.f; if (!f) return;
-      const { q, b } = ctx(el); if (!q) return;
+      const { q, b, br } = ctx(el); if (!q) return;
       if (el.classList.contains("rich")) { (b || q)[f] = el.innerHTML; }
       else if (f === "mark") q.mark = el.value;
       else if (f === "note") q.note = el.value;
@@ -206,6 +270,9 @@
       else if (f === "bopt" && b) b.opts[+el.dataset.k] = el.value;
       else if (f === "bright" && b) b.right = el.value;
       else if (f === "blines" && b) b.lines = el.value;
+      else if (f === "bcenter" && b) { b.center = el.value; refreshCmap(br, b); }
+      else if (f === "bnodes" && b) { b.nodes = el.value; refreshCmap(br, b); }
+      else if (f === "bimgw" && b) { b.imgW = +el.value; const lb = el.parentNode.querySelector("b"); if (lb) lb.textContent = b.imgW; }
       else if (f === "lines") q.lines = el.value;
       else if (f === "bmark" && b) b.mark = el.value;
       else if (f === "opt") q.opts[+el.dataset.k] = el.value;
@@ -215,14 +282,20 @@
       const el = e.target, { q } = ctx(el); if (!q) return;
       if (el.dataset.f === "type") { q.type = el.value; EM.save(); renderQuestions(); }
       if (el.dataset.f === "correct") { q.correct = +el.dataset.k; EM.save(); }
+      if (el.dataset.f === "addkind") { if (el.value) { q.branches.push(EM.newBranch(el.value)); EM.save(); renderQuestions(); onChanged("q"); } return; }
       const bb = ctx(el).b;
       if (bb && el.dataset.f === "bkind") { bb.kind = el.value; EM.save(); renderQuestions(); onChanged("q"); }
       if (bb && el.dataset.f === "bcorrect") { bb.correct = +el.dataset.k; EM.save(); onChanged("q"); }
       if (bb && el.dataset.f === "btf") { bb.tf = el.value; EM.save(); onChanged("q"); }
+      if (bb && el.dataset.f === "bimgside") { bb.imgSide = el.value; EM.save(); onChanged("q"); }
+      if (bb && el.dataset.f === "bimgw") { EM.save(); onChanged("q"); }
+      if (bb && el.dataset.f === "bcmblank") { bb.cmBlank = el.checked; EM.save(); refreshCmap(ctx(el).br, bb); onChanged("q"); }
+      if (bb && (el.dataset.f === "bcenter" || el.dataset.f === "bnodes")) onChanged("q");
     });
     list.addEventListener("click", e => {
       const btn = e.target.closest("[data-act]"); if (!btn) return;
       const { q, b } = ctx(btn), qs = EM.S.questions, i = qs.indexOf(q), act = btn.dataset.act;
+      if (act === "bimg" && b) { pendingImg = b; $("branchImgFile").click(); return; }
       if (act === "up" && i > 0) [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]];
       else if (act === "down" && i < qs.length - 1) [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]];
       else if (act === "dup") { const c = JSON.parse(JSON.stringify(q)); c.id = EM.uid(); c.branches.forEach(x => (x.id = EM.uid())); qs.splice(i + 1, 0, c); }
@@ -230,8 +303,10 @@
       else if (act === "addb") q.branches.push(EM.newBranch(EM.S.design.layout === "exam" ? "mcq" : "text"));
       else if (act === "addhead") q.branches.push(EM.newBranch("head"));
       else if (act === "delb") q.branches.splice(q.branches.indexOf(b), 1);
-      EM.save(); renderQuestions();
+      else if (act === "bimgdel" && b) b.img = "";
+      EM.save(); renderQuestions(); onChanged("q");
     });
+    initBranchImage(() => { renderQuestions(); onChanged("q"); });
     $("btnAddQ").addEventListener("click", () => { EM.S.questions.push(EM.newQ()); EM.save(); renderQuestions(); const c = $("qList").lastElementChild; if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); });
     $("btnDemo").addEventListener("click", () => {
       if (EM.S.questions.some(q => q.html || q.branches.length) && !confirm("سيُستبدل محتوى الأسئلة الحالي بمثال جاهز. متابعة؟")) return;
