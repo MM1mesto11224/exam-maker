@@ -241,6 +241,12 @@ EM.exp = (function () {
       const body = await prepare("<img src='" + src + "'>"), i = body.querySelector("img");
       return i ? addImage(i.getAttribute("src"), +i.getAttribute("data-w"), +i.getAttribute("data-h"), pct) : "";
     }
+    /* خيارات فيها صور: كل خيار في فقرة (نص + صورة) */
+    async function optsImgXml(opts, oimg, labs) {
+      let o = "";
+      for (let j = 0; j < opts.length; j++) { const px = oimg[j] ? await picXml(oimg[j], 22) : ""; o += para(run("      " + labs[j] + (opts[j] || (oimg[j] ? "" : "……………")) + (px ? "  " : ""), {}) + px, { after: 40 }); }
+      return o;
+    }
     const cmapXml = async (b, key) => { const x = await picXml(b.img || EM.cmapImg(b, key), 92); return x ? para(x, { jc: "center" }) : ""; };
     /* جدول من خليتين: النص في جهة والصورة في الجهة المختارة (يمين/يسار الصفحة) */
     function sideTable(textXml, imgXml, b) {
@@ -261,7 +267,9 @@ EM.exp = (function () {
     async function branchXml(b, pre, exam) {
       const suf = (b.kind === "tf" && !(exam && /^(fr|tr)$/.test(D.lang)) ? run("    (          )", { b: 1 }) : "") + markTxt(b);
       let out = blocks(await prepare(b.html), pre, suf);
-      if (b.kind === "mcq") {
+      if (b.kind === "mcq" && b.oimg && b.oimg.some(Boolean)) {
+        out += await optsImgXml(b.opts, b.oimg, [0, 1, 2, 3].map(j => exam ? "abcd"[j] + (D.lang === "tr" ? ") " : ". ") : bl(j) + ") "));
+      } else if (b.kind === "mcq") {
         if (exam) { const o = b.opts.map((t, j) => "abcd"[j] + (D.lang === "tr" ? ") " : ". ") + (t || "…………")); out += para(run("      " + o.slice(0, 2).join("          "), {}), { after: 0 }) + para(run("      " + o.slice(2).join("          "), {}), {}); }
         else out += para(run("      " + b.opts.map((o, j) => bl(j) + ") " + (o || "……………")).join("      "), {}));
       }
@@ -277,7 +285,8 @@ EM.exp = (function () {
         out += para(run(EM.qName(i, D.lang), { b: 1, color: qColor }) + (q.note ? run("  " + q.note, { i: 1 }) : "") + run("   (" + num(EM.qMark(q)) + " " + L.marks + ")", { b: 1 }), { keep: true, after: 40 });
         if (!key) {
           if (q.html) out += blocks(await prepare(q.html));
-          if (q.type === "mcq") out += para(q.opts.map((o, k) => o ? run(bl(k) + ") " + o + "      ", {}) : "").join(""));
+          if (q.type === "mcq" && q.oimg && q.oimg.some(Boolean)) out += await optsImgXml(q.opts, q.oimg, [0, 1, 2, 3].map(j => bl(j) + ") "));
+          else if (q.type === "mcq") out += para(q.opts.map((o, k) => o ? run(bl(k) + ") " + o + "      ", {}) : "").join(""));
           const labs = EM.stdLabels(q, L);
           for (let k = 0; k < q.branches.length; k++) {
             const b = q.branches[k];

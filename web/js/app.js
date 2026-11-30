@@ -3,6 +3,8 @@
 (function () {
   const $ = id => document.getElementById(id);
   const E = EM.esc;
+  /* زر صورة الخيار + معاينتها */
+  const oi = (t, j) => "<span class='oi'>" + (t.oimg && t.oimg[j] ? "<img src='" + t.oimg[j] + "' alt=''><button class='iconbtn' data-act='oimgdel' data-k='" + j + "' title='إزالة الصورة'>✕</button>" : "<button class='iconbtn' data-act='oimg' data-k='" + j + "' title='إضافة صورة لهذا الخيار'>🖼️</button>") + "</span>";
   const PAGE_H = 297 * 96 / 25.4;   // ارتفاع A4 بالبكسل
 
   /* ---------- التبويبات ---------- */
@@ -72,7 +74,7 @@
       "<label class='meta' style='display:flex;gap:4px;align-items:center'>درجة <input class='mk' type='number' step='0.5' min='0' data-f='bmark' value='" + E(b.mark) + "' style='width:64px;padding:4px'></label>" +
       "<span style='flex:1'></span><button class='iconbtn' data-act='delb' title='حذف الفرع'>✕</button></div>" +
       rich("html", PH[b.kind] || "نص الفرع…", b.html);
-    if (b.kind === "mcq") h += "<div class='mcqopts'>" + b.opts.map((o, j) => "<div><input type='radio' name='bc" + b.id + "' data-f='bcorrect' data-k='" + j + "' " + (b.correct === j ? "checked" : "") + " title='الإجابة الصحيحة'><b>" + "abcd"[j] + ")</b><input data-f='bopt' data-k='" + j + "' value='" + E(o) + "' placeholder='الخيار' style='direction:ltr;text-align:left'></div>").join("") + "</div>";
+    if (b.kind === "mcq") h += "<div class='mcqopts'>" + b.opts.map((o, j) => "<div><input type='radio' name='bc" + b.id + "' data-f='bcorrect' data-k='" + j + "' " + (b.correct === j ? "checked" : "") + " title='الإجابة الصحيحة'><b>" + "abcd"[j] + ")</b><input data-f='bopt' data-k='" + j + "' value='" + E(o) + "' placeholder='الخيار' style='direction:ltr;text-align:left'>" + oi(b, j) + "</div>").join("") + "</div>";
     if (b.kind === "tf") h += "<label class='meta'>الإجابة الصحيحة <select data-f='btf' style='width:auto'><option value='T'" + (b.tf === "T" ? " selected" : "") + ">" + tfw[0] + "</option><option value='F'" + (b.tf === "F" ? " selected" : "") + ">" + tfw[1] + "</option></select></label>";
     if (b.kind === "match") h += "<input data-f='bright' placeholder='ما يقابله في العمود (ب) في هذا السطر' value='" + E(b.right) + "' style='margin-top:6px'>";
     if (b.kind === "essay") {
@@ -108,7 +110,7 @@
     h += rich("html", "اكتب نص السؤال (أو النص المقروء) هنا…", q.html);
     if (q.type === "mcq") {
       h += "<div class='mcqopts'>" + q.opts.map((o, k) => "<div><input type='radio' name='c" + q.id + "' data-f='correct' data-k='" + k + "' " + (q.correct === k ? "checked" : "") + " title='الإجابة الصحيحة'>" +
-        "<b>" + L.branch[k] + ")</b><input data-f='opt' data-k='" + k + "' value='" + E(o) + "' placeholder='الخيار'></div>").join("") + "</div>";
+        "<b>" + L.branch[k] + ")</b><input data-f='opt' data-k='" + k + "' value='" + E(o) + "' placeholder='الخيار'>" + oi(q, k) + "</div>").join("") + "</div>";
     }
     const exam = EM.S.design.layout === "exam";
     let bn = 0;
@@ -201,7 +203,7 @@
     /* تطبيق القالب. force=true: من زر إعادة التحميل. يُسأل المستخدم فقط إن كان قد كتب شيئًا فوق القالب السابق */
     function load(force) {
       const e = cur(); if (!e) return;
-      const touched = EM.S.questions.some(q => q.html || q.branches.some(b => (b.kind !== "head" && b.html) || b.opts.some(Boolean) || b.img || b.center || b.nodes)) && sigOf(EM.S.questions) !== lastSig;
+      const touched = EM.S.questions.some(q => q.html || q.branches.some(b => (b.kind !== "head" && b.html) || b.opts.some(Boolean) || (b.oimg && b.oimg.some(Boolean)) || b.img || b.center || b.nodes)) && sigOf(EM.S.questions) !== lastSig;
       if (touched && !confirm("سيُستبدل محتوى الأسئلة الحالي بهيكل القالب (تبقى بيانات المدرسة والمدرّس والشعار). متابعة؟")) return;
       const t = e.t;
       if (t.L) applyStyle(t.L); else if (EM.S.design.layout === "exam") applyStyle("std");
@@ -233,16 +235,16 @@
   let pendingImg = null;
   function initBranchImage(onDone) {
     $("branchImgFile").addEventListener("change", e => {
-      const f = e.target.files[0]; e.target.value = ""; const b = pendingImg; pendingImg = null; if (!f || !b) return;
+      const f = e.target.files[0]; e.target.value = ""; const P = pendingImg; pendingImg = null; if (!f || !P) return;
       const fr = new FileReader();
       fr.onload = () => {
         const im = new Image();
         im.onload = () => {
-          const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+          const k = Math.min(1, (P.k != null ? 500 : 900) / Math.max(im.width, im.height)), c = document.createElement("canvas");
           c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
           const x = c.getContext("2d"), jpg = /jpe?g/i.test(f.type); if (jpg) { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
           x.drawImage(im, 0, 0, c.width, c.height);
-          b.img = c.toDataURL(jpg ? "image/jpeg" : "image/png", 0.88); EM.save(); onDone();
+          const du = c.toDataURL(jpg ? "image/jpeg" : "image/png", 0.88); if (P.k != null) { P.t.oimg = EM.cleanOimg(P.t.oimg); P.t.oimg[P.k] = du; } else P.t.img = du; EM.save(); onDone();
         };
         im.onerror = () => EM.toast("تعذّر قراءة الصورة", true);
         im.src = fr.result;
@@ -306,7 +308,8 @@
     list.addEventListener("click", e => {
       const btn = e.target.closest("[data-act]"); if (!btn) return;
       const { q, b } = ctx(btn), qs = EM.S.questions, i = qs.indexOf(q), act = btn.dataset.act;
-      if (act === "bimg" && b) { pendingImg = b; $("branchImgFile").click(); return; }
+      if (act === "bimg" && b) { pendingImg = { t: b, k: null }; $("branchImgFile").click(); return; }
+      if (act === "oimg") { pendingImg = { t: b || q, k: +btn.dataset.k }; $("branchImgFile").click(); return; }
       if (act === "up" && i > 0) [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]];
       else if (act === "down" && i < qs.length - 1) [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]];
       else if (act === "dup") { const c = JSON.parse(JSON.stringify(q)); c.id = EM.uid(); c.branches.forEach(x => (x.id = EM.uid())); qs.splice(i + 1, 0, c); }
@@ -315,6 +318,7 @@
       else if (act === "addhead") q.branches.push(EM.newBranch("head"));
       else if (act === "delb") q.branches.splice(q.branches.indexOf(b), 1);
       else if (act === "bimgdel" && b) b.img = "";
+      else if (act === "oimgdel") { const t = b || q; t.oimg = EM.cleanOimg(t.oimg); t.oimg[+btn.dataset.k] = ""; }
       EM.save(); renderQuestions(); onChanged("q");
     });
     initBranchImage(() => { renderQuestions(); onChanged("q"); });

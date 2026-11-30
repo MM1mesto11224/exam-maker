@@ -6,7 +6,7 @@ EM.KEY = "examMaker:current:v1";
 EM.ARCH = "examMaker:archive:v1";
 EM.uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-EM.newQ = () => ({ id: EM.uid(), type: "normal", mark: 10, note: "", html: "", opts: ["", "", "", ""], correct: 0,
+EM.newQ = () => ({ id: EM.uid(), type: "normal", mark: 10, note: "", html: "", opts: ["", "", "", ""], oimg: ["", "", "", ""], correct: 0,
   branches: [], ans: "", lines: "", title: "", tag: "", box: false });
 /* أنواع البنود (الفروع):
    text نص عادي · mcq اختيار من متعدد · tf صح/خطأ · fill أكمل الفراغات · fix صحّح ما تحته خط · match صِل بين العبارات
@@ -14,7 +14,7 @@ EM.newQ = () => ({ id: EM.uid(), type: "normal", mark: 10, note: "", html: "", o
 EM.KINDS = { text: "نص عادي", mcq: "اختيار من متعدد (a b c d)", tf: "صح / خطأ ( )", fill: "أكمل الفراغات", fix: "صحّح ما تحته خط",
   match: "صِل بين العبارات (أ) و(ب)", short: "سؤال قصير", para: "سؤال فقرة (عدة أسطر)", essay: "مقالي مع صورة مجاورة", cmap: "خارطة مفاهيم / مخطط هيكلي",
   ulines: "سؤال بسطور نقطية", head: "عنوان فرعي بلا رقم" };
-EM.newBranch = (kind) => ({ id: EM.uid(), html: "", mark: "", ans: "", kind: kind || "text", opts: ["", "", "", ""], correct: 0, tf: "T", right: "", lines: "",
+EM.newBranch = (kind) => ({ id: EM.uid(), html: "", mark: "", ans: "", kind: kind || "text", opts: ["", "", "", ""], oimg: ["", "", "", ""], correct: 0, tf: "T", right: "", lines: "",
   img: "", imgW: 40, imgSide: "r", center: "", nodes: "", cmBlank: true });
 /* عدد السطور النقطية تحت البند: ما كتبه المدرّس، وإلا الافتراضي حسب النوع */
 EM.kindLines = b => (b.lines !== "" && b.lines != null) ? Math.max(0, Math.min(12, +b.lines || 0)) : ({ fix: 1, short: 1, para: 5, essay: 4, ulines: 2 }[b.kind] || 0);
@@ -40,10 +40,12 @@ EM.normalize = function (d) {
     const b = Object.assign(EM.newQ(), q);
     b.html = S(b.html); b.ans = S(b.ans); b.note = String(b.note || ""); b.title = String(b.title || ""); b.tag = String(b.tag || ""); b.box = !!b.box;
     b.opts = (Array.isArray(b.opts) ? b.opts : []).concat(["", "", "", ""]).slice(0, 4).map(String);
+    b.oimg = EM.cleanOimg(b.oimg);
     b.branches = (Array.isArray(q.branches) ? q.branches : []).map(x => {
       const c = Object.assign(EM.newBranch(), x); c.html = S(c.html); c.ans = S(c.ans);
       if (!EM.KINDS[c.kind]) c.kind = "text";
       c.opts = (Array.isArray(c.opts) ? c.opts : []).concat(["", "", "", ""]).slice(0, 4).map(String);
+      c.oimg = EM.cleanOimg(c.oimg);
       c.correct = Math.min(3, Math.max(0, +c.correct || 0)); c.tf = c.tf === "F" ? "F" : "T"; c.right = String(c.right || "");
       c.img = /^data:image\/(png|jpe?g|gif);base64,/i.test(c.img || "") ? c.img : "";
       c.imgW = Math.min(100, Math.max(15, +c.imgW || 40)); c.imgSide = c.imgSide === "l" ? "l" : "r";
@@ -104,4 +106,7 @@ EM.totalMarks = () => EM.S.questions.reduce((s, q) => s + EM.qMark(q), 0);
 EM.stdLabels = (q, L) => { const heads = q.branches.some(b => b.kind === "head"); let c = 0;
   return q.branches.map(b => { if (b.kind === "head") { c = 0; return null; } const i = c++; return heads ? String(i + 1) : (L.branch[i] || String(i + 1)); }); };
 /* خيارات اختيار من متعدد داخل فرع (فارغة = مربعات فارغة للتعبئة) */
-EM.stdOpts = (b, L) => "<div class='mcq'>" + b.opts.map((o, j) => "<div><b>" + L.branch[j] + ")</b> " + (o ? EM.esc(o) : "………………") + "</div>").join("") + "</div>";
+/* صور خيارات الاختيار من متعدد (اختيارية، بجانب النص أو بدلاً منه) */
+EM.cleanOimg = a => (Array.isArray(a) ? a : []).concat(["", "", "", ""]).slice(0, 4).map(x => /^data:image\/(png|jpe?g|gif);base64,/i.test(x || "") ? x : "");
+EM.optInner = (o, img, blank) => (o ? EM.esc(o) : (img ? "" : (blank || ""))) + (img ? "<img class='oimg' src='" + img + "' alt=''>" : "");
+EM.stdOpts = (b, L) => "<div class='mcq'>" + b.opts.map((o, j) => "<div><b>" + L.branch[j] + ")</b> " + EM.optInner(o, b.oimg && b.oimg[j], "………………") + "</div>").join("") + "</div>";

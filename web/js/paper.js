@@ -129,7 +129,7 @@ EM.paper = (function () {
     if (!key) {
       if (q.html) h += "<div class='pqtext'>" + q.html + "</div>";
       if (q.type === "mcq") {
-        h += "<div class='mcq'>" + q.opts.map((o, k) => o ? "<div><b>" + bl(k) + ")</b> " + E(o) + "</div>" : "").join("") + "</div>";
+        h += "<div class='mcq'>" + q.opts.map((o, k) => (o || (q.oimg && q.oimg[k])) ? "<div><b>" + bl(k) + ")</b> " + EM.optInner(o, q.oimg && q.oimg[k]) + "</div>" : "").join("") + "</div>";
       }
       for (let k = 0; k < q.branches.length; k++) {
         const b = q.branches[k];
@@ -145,11 +145,11 @@ EM.paper = (function () {
       h += linesHtml(q, d);
     } else {
       let any = false;
-      if (q.type === "mcq" && q.opts[q.correct]) { any = true; h += "<div class='ansprint'><span class='alab'>✔</span> " + bl(q.correct) + ") " + E(q.opts[q.correct]) + "</div>"; }
+      if (q.type === "mcq" && (q.opts[q.correct] || (q.oimg && q.oimg[q.correct]))) { any = true; h += "<div class='ansprint'><span class='alab'>✔</span> " + bl(q.correct) + ") " + EM.optInner(q.opts[q.correct], q.oimg && q.oimg[q.correct]) + "</div>"; }
       if (q.ans && q.ans.replace(/<[^>]*>|&nbsp;/g, "").trim()) { any = true; h += "<div class='ansprint'>" + q.ans + "</div>"; }
       q.branches.forEach((b, k) => {
         if (b.kind === "head") return;
-        let pre = b.kind === "mcq" && b.opts[b.correct] ? L.branch[b.correct] + ") " + E(b.opts[b.correct]) + " " : "";
+        let pre = b.kind === "mcq" && (b.opts[b.correct] || (b.oimg && b.oimg[b.correct])) ? L.branch[b.correct] + ") " + EM.optInner(b.opts[b.correct], b.oimg && b.oimg[b.correct]) + " " : "";
         if (b.kind === "tf") pre = "<b>" + tfWord(b, L) + "</b> ";
         if (b.kind === "match" && hasTxt(b.ans)) pre = "→ ";
         const pic = b.kind === "cmap" ? (b.img || EM.cmapImg(b, true)) : "";
@@ -206,7 +206,7 @@ EM.paper = (function () {
         const head = "<div class='exb'><span class='exn'>" + n + sf + "</span><div class='bt'>" + b.html + "</div>";
         if (b.kind === "mcq") {
           t += head + bmk(b, L) + "</div><div class='exopts'>" +
-            b.opts.map((o, k) => "<div><b>" + optLetters[k] + (lang === "tr" ? ")" : sf) + "</b> " + (o ? E(o) : "…………") + "</div>").join("") + "</div>";
+            b.opts.map((o, k) => "<div><b>" + optLetters[k] + (lang === "tr" ? ")" : sf) + "</b> " + EM.optInner(o, b.oimg && b.oimg[k], "…………") + "</div>").join("") + "</div>";
         } else if (b.kind === "tf") {
           t += head + (fr ? "" : boxSpan) + bmk(b, L) + "</div>";
         } else if (b.kind === "essay" && b.img) {
@@ -216,7 +216,7 @@ EM.paper = (function () {
         }
       } else {
         let a = "";
-        if (b.kind === "mcq") a = optLetters[b.correct] + ". " + E(b.opts[b.correct] || "");
+        if (b.kind === "mcq") a = optLetters[b.correct] + ". " + EM.optInner(b.opts[b.correct] || "", b.oimg && b.oimg[b.correct]);
         else if (b.kind === "tf") a = tfWord(b, L);
         if (hasTxt(b.ans)) a += (a ? " — " : "") + b.ans;
         const pic = b.kind === "cmap" ? (b.img || EM.cmapImg(b, true)) : "";

@@ -131,3 +131,7 @@
 .paper.examp .exbody.c1 .exb{break-inside:avoid}
 .paper.examp .frbox{border:1.5px solid #222;min-height:30mm;padding:6px 10px;margin:4px 0 8px;text-align:left}
 .paper.examp .exnote{margin-bottom:3px;font-weight:700}
+
+.paper .oimg{display:block;max-width:70%;max-height:75px;margin:2px 0}
+
+.oi{display:inline-flex;gap:3px;align-items:center;flex:0 0 auto}.oi img{height:34px;max-width:60px;object-fit:contain;border:1px solid #ccc;border-radius:4px;background:#fff}.oi .iconbtn{padding:2px 6px}
