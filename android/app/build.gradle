@@ -14,9 +14,26 @@ android {
         versionName "1.0.0"
     }
 
+    // شهادة توقيع ثابتة: تبقى نفسها في كل بناء، فيُثبَّت كل تحديث فوق النسخة السابقة مع بقاء البيانات
+    signingConfigs {
+        debug {
+            storeFile file('exam-maker.keystore')
+            storePassword 'exammaker123'
+            keyAlias 'exammaker'
+            keyPassword 'exammaker123'
+        }
+        release {
+            storeFile file('exam-maker.keystore')
+            storePassword 'exammaker123'
+            keyAlias 'exammaker'
+            keyPassword 'exammaker123'
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
         }
     }
 
