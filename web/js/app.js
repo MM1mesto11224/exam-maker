@@ -72,7 +72,7 @@
     let h = "<div class='branch' data-bid='" + b.id + "'><div class='bhead'><span class='blabel'>" + lbl + "</span>" +
       "<select data-f='bkind' style='width:auto;padding:4px'>" + kinds.map(x => "<option value='" + x + "'" + (b.kind === x ? " selected" : "") + ">" + EM.KINDS[x] + "</option>").join("") + "</select>" +
       "<label class='meta' style='display:flex;gap:4px;align-items:center'>درجة <input class='mk' type='number' step='0.5' min='0' data-f='bmark' value='" + E(b.mark) + "' style='width:64px;padding:4px'></label>" +
-      "<span style='flex:1'></span><button class='iconbtn' data-act='delb' title='حذف الفرع'>✕</button></div>" +
+      "<span style='flex:1'></span><button class='btn sm danger' data-act='delb' title='حذف هذا البند'>🗑 حذف البند</button></div>" +
       rich("html", PH[b.kind] || "نص الفرع…", b.html);
     if (b.kind === "mcq") h += "<div class='mcqopts'>" + b.opts.map((o, j) => "<div><input type='radio' name='bc" + b.id + "' data-f='bcorrect' data-k='" + j + "' " + (b.correct === j ? "checked" : "") + " title='الإجابة الصحيحة'><b>" + "abcd"[j] + ")</b><input data-f='bopt' data-k='" + j + "' value='" + E(o) + "' placeholder='الخيار' style='direction:ltr;text-align:left'>" + oi(b, j) + "</div>").join("") + "</div>";
     if (b.kind === "tf") h += "<label class='meta'>الإجابة الصحيحة <select data-f='btf' style='width:auto'><option value='T'" + (b.tf === "T" ? " selected" : "") + ">" + tfw[0] + "</option><option value='F'" + (b.tf === "F" ? " selected" : "") + ">" + tfw[1] + "</option></select></label>";
@@ -365,9 +365,9 @@
   let pt = null;
   function schedulePreview() { clearTimeout(pt); pt = setTimeout(renderPreview, 350); }
   function renderPreview() {
-    const box = $("preview"); box.innerHTML = EM.paper.render(EM.S);
+    const box = $("preview"); box.innerHTML = EM.paper.render(EM.S) + (EM.S.design.answersSheet ? EM.paper.render(EM.S, { key: true }) : "");
     const wrap = $("previewWrap"), avail = wrap.clientWidth - 24, w = 210 * 96 / 25.4;
-    const p = box.firstChild; p.style.zoom = avail > 0 && avail < w ? (avail / w).toFixed(3) : "";
+    [...box.children].forEach((p, i) => { p.style.zoom = avail > 0 && avail < w ? (avail / w).toFixed(3) : ""; if (i) p.style.marginTop = "16px"; });
   }
 
   /* ---------- الطباعة مع الملاءمة ---------- */
@@ -518,7 +518,6 @@
     EM.load();
     $("dlSubjects").innerHTML = EM.SUBJECTS.map(s => "<option value='" + E(s) + "'>").join("");
     $("dlGrades").innerHTML = EM.GRADES.map(s => "<option value='" + E(s) + "'>").join("");
-    $("dlTerms").innerHTML = EM.TERMS.map(s => "<option value='" + E(s) + "'>").join("");
     $("dlPhrases").innerHTML = EM.PHRASES.map(s => "<option value='" + E(s) + "'>").join("");
     ["creditLink", "creditLink2"].forEach(id => { const a = $(id); a.textContent = EM.CREDIT.name; a.href = EM.CREDIT.url; });
     document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));

@@ -63,12 +63,12 @@
       <label>المادة<input data-bind="info.subject" list="dlSubjects" placeholder="اختر أو اكتب"></label>
       <label>الصف / المرحلة<input data-bind="info.grade" list="dlGrades" placeholder="اختر أو اكتب"></label>
       <label>العام الدراسي<input data-bind="info.year" placeholder="2026-2027"></label>
-      <label>الدور / الفصل / الشهر<input data-bind="info.term" list="dlTerms"></label>
+      <label>مذاكرة / اختبار / امتحان<input data-bind="info.term" placeholder="اكتب: مذاكرة أو اختبار أو امتحان"></label>
       <label>تاريخ الامتحان<input type="date" data-bind="info.date"></label>
       <label>زمن الامتحان<input data-bind="info.time" placeholder="مثال: ساعتان"></label>
       <label>الدرجة الكلية<input type="number" min="0" data-bind="info.total"></label>
     </div>
-    <datalist id="dlSubjects"></datalist><datalist id="dlGrades"></datalist><datalist id="dlTerms"></datalist>
+    <datalist id="dlSubjects"></datalist><datalist id="dlGrades"></datalist>
   </div>
 </section>
 
@@ -248,7 +248,7 @@
       <label>لون إطار الملاحظة<select data-bind="design.instrColor"><option value="orange">🟠 برتقالي</option><option value="violet">🟣 بنفسجي</option></select></label>
       <label>اسم مدرّس المادة (أسفل الورقة)<input data-bind="info.teacher"></label>
       <label>العبارة التشجيعية<input data-bind="design.phrase" list="dlPhrases"></label>
-      <label class="check"><input type="checkbox" data-bind="design.marksTable"> إظهار تبويب الدرجات أسفل الورقة</label>
+      <label class="check"><input type="checkbox" data-bind="design.marksTable"> إظهار جدول الدرجات في صفحة الإجابات</label>
     </div>
     <datalist id="dlPhrases"></datalist>
   </div>
@@ -282,7 +282,7 @@
       <label>عدد النسخ<input type="number" id="pCopies" min="1" max="100" data-bind="design.copies"></label>
       <label>نسخ في الصفحة الواحدة<select data-bind="design.perPage"><option value="1">نسخة واحدة</option><option value="2">نسختان (أفقي)</option><option value="3">ثلاث نسخ (أفقي)</option></select></label>
       <label>ملاءمة الصفحات<select data-bind="design.fit"><option value="0">بدون (الحجم الطبيعي)</option><option value="1">تصغير ليناسب صفحة واحدة</option><option value="2">تصغير ليناسب صفحتين</option></select></label>
-      <label class="check"><input type="checkbox" data-bind="design.answersSheet"> إلحاق نموذج الإجابة بصفحة ثانية عند الطباعة</label>
+      <label class="check"><input type="checkbox" data-bind="design.answersSheet"> إلحاق صفحة الإجابات وجدول الدرجات بعد صفحات الأسئلة</label>
     </div>
     <div class="meta hint">«حفظ PDF»: من نافذة الطباعة اختر «حفظ بصيغة PDF». ملف Word قابل للتعديل (المعادلات البسيطة تتحول إلى معادلات Word).</div>
   </div>

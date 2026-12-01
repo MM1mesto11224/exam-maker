@@ -411,6 +411,32 @@ EM.tplGradeHeader = e => {
   return g;
 };
 
+/* تنظيف القوالب العربية من الشروح: تبقى صيغة السؤال الرئيسي والفروع فقط */
+const PAREN = /\s*[\(（][^\)）]*[\)）]/g;
+const squash = x => x.replace(/\s{2,}/g, " ").replace(/\s+([:،.؟])/g, "$1").trim();
+EM.tplCleanTitle = t => squash(String(t || "").replace(PAREN, m => /درج/.test(m) ? m : ""));
+EM.tplCleanBranches = list => {
+  const out = [];
+  list.forEach(b => {
+    const plainT = (b.html || "").replace(/<[^>]*>/g, "").trim();
+    if (b.kind === "head") {
+      if (/يتضمّ?ن|تتضمّ?ن|بنود|ملاحظة/.test(plainT)) return;           /* شرح لا عنوان */
+      b.html = squash((b.html || "").replace(PAREN, ""));
+      if (!b.html.replace(/<[^>]*>/g, "").trim()) return;
+      out.push(b); return;
+    }
+    let h = (b.html || "");
+    h = h.replace(PAREN, "");                                            /* حذف الأقواس التوضيحية */
+    h = h.split(/\s*\/\s*أو\b|\s*:\s*\/\s*/)[0];                          /* الإبقاء على الصيغة الأولى */
+    h = squash(h);
+    const t = h.replace(/<[^>]*>/g, "").trim();
+    /* نص وصفي (لا صيغة سؤال): يُترك البند فارغاً ليكتبه المدرّس */
+    if (/^(سؤال[ :]|دراسة حالة|موضوع |معنى[،\s]|الفكرة العامة|فكرة بيت|ما مظاهر|أعرب ثلاث|نص إملاء|عدّد أو|ما أسباب أو|ما بنود أو|الصورة البيانية|الشعور العاطفي|من مصادر|نجد معنى|كُتبت|كتبت|ورد في)/.test(t) || /\sأو\s/.test(t)) h = "";
+    b.html = h; out.push(b);
+  });
+  return out;
+};
+
 /* بناء الأسئلة من القالب */
 EM.tplBuild = t => {
   const mk = it => {
@@ -421,9 +447,11 @@ EM.tplBuild = t => {
   return t.qs.map(s => {
     const q = EM.newQ(), std = !t.L;
     q.mark = s.mark; q.html = s.html || "";
-    if (std) q.note = s.title + (s.note ? " — " + s.note : ""); else { q.title = s.title; q.tag = s.tag || ""; q.note = s.note || ""; q.box = !!s.box; }
+    if (std) q.note = EM.tplCleanTitle(s.title); else { q.title = s.title; q.tag = s.tag || ""; q.note = s.note || ""; q.box = !!s.box; }
     if (s.lines != null) q.lines = String(s.lines);
     q.branches = s.items.map(mk);
+    if (std) q.branches = EM.tplCleanBranches(q.branches);
+    if (std && /تفكير ناقد/.test(q.note)) q.branches = q.branches.filter(b => (b.html || "").replace(/<[^>]*>/g, "").trim() || (b.mark !== "" && b.mark != null && +b.mark));  /* التفكير الناقد: عنوان فقط بلا شرح */
     return q;
   });
 };

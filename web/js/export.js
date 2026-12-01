@@ -243,9 +243,12 @@ EM.exp = (function () {
     }
     /* خيارات فيها صور: كل خيار في فقرة (نص + صورة) */
     async function optsImgXml(opts, oimg, labs) {
-      let o = "";
-      for (let j = 0; j < opts.length; j++) { const px = oimg[j] ? await picXml(oimg[j], 22) : ""; o += para(run("      " + labs[j] + (opts[j] || (oimg[j] ? "" : "……………")) + (px ? "  " : ""), {}) + px, { after: 40 }); }
-      return o;
+      const w = 2250; let cells = "";
+      for (let j = 0; j < opts.length; j++) {
+        const px = oimg[j] ? await picXml(oimg[j], 20) : "";
+        cells += "<w:tc><w:tcPr><w:tcW w:w='" + w + "' w:type='dxa'/></w:tcPr>" + para(run(labs[j] + (opts[j] || (oimg[j] ? "" : "……")), {}) + (px ? run(" ", {}) + px : ""), { after: 20 }) + "</w:tc>";
+      }
+      return "<w:tbl><w:tblPr>" + (rtl ? "<w:bidiVisual/>" : "") + "<w:tblW w:w='5000' w:type='pct'/><w:tblBorders>" + NOB + "</w:tblBorders></w:tblPr><w:tblGrid>" + ("<w:gridCol w:w='" + w + "'/>").repeat(opts.length) + "</w:tblGrid><w:tr>" + cells + "</w:tr></w:tbl>" + para("", { after: 20 });
     }
     const cmapXml = async (b, key) => { const x = await picXml(b.img || EM.cmapImg(b, key), 92); return x ? para(x, { jc: "center" }) : ""; };
     /* جدول من خليتين: النص في جهة والصورة في الجهة المختارة (يمين/يسار الصفحة) */
@@ -265,12 +268,12 @@ EM.exp = (function () {
     }
     /* بند كامل: نصّه + (صح/خطأ) + درجته + ذيله حسب النوع */
     async function branchXml(b, pre, exam) {
-      const suf = (b.kind === "tf" && !(exam && /^(fr|tr)$/.test(D.lang)) ? run("    (          )", { b: 1 }) : "") + markTxt(b);
+      const suf = (b.kind === "tf" && !(exam && /^(fr|tr)$/.test(D.lang)) ? run("    (          )", { b: 1 }) : "");
       let out = blocks(await prepare(b.html), pre, suf);
       if (b.kind === "mcq" && b.oimg && b.oimg.some(Boolean)) {
         out += await optsImgXml(b.opts, b.oimg, [0, 1, 2, 3].map(j => exam ? "abcd"[j] + (D.lang === "tr" ? ") " : ". ") : bl(j) + ") "));
       } else if (b.kind === "mcq") {
-        if (exam) { const o = b.opts.map((t, j) => "abcd"[j] + (D.lang === "tr" ? ") " : ". ") + (t || "…………")); out += para(run("      " + o.slice(0, 2).join("          "), {}), { after: 0 }) + para(run("      " + o.slice(2).join("          "), {}), {}); }
+        if (exam) { const o = b.opts.map((t, j) => "abcd"[j] + (D.lang === "tr" ? ") " : ". ") + (t || "…………")); out += para(run("      " + o.join("      "), {}), {}); }
         else out += para(run("      " + b.opts.map((o, j) => bl(j) + ") " + (o || "……………")).join("      "), {}));
       }
       if (b.kind === "cmap") out += await cmapXml(b, false);
@@ -310,18 +313,18 @@ EM.exp = (function () {
       return out;
     }
     if (!exam) body += await questions(false);
-    if (D.marksTable && !exam) {
+    function marksTblXml() {
       const qs = S.questions, w = Math.floor(9000 / (qs.length + 2));
       const row = (h, cells, bold) => "<w:tr>" + [h].concat(cells).map(c => "<w:tc><w:tcPr><w:tcW w:w='" + w + "' w:type='dxa'/></w:tcPr>" + para(run(c, { b: bold, sz: 22 }), { jc: "center", after: 0 }) + "</w:tc>").join("") + "</w:tr>";
       const bd = "<w:top w:val='single' w:sz='6'/><w:left w:val='single' w:sz='6'/><w:bottom w:val='single' w:sz='6'/><w:right w:val='single' w:sz='6'/><w:insideH w:val='single' w:sz='6'/><w:insideV w:val='single' w:sz='6'/>";
-      body += txt(L.marksTitle, { b: 1 }, { jc: "center", keep: true }) + "<w:tbl><w:tblPr>" + (rtl ? "<w:bidiVisual/>" : "") + "<w:tblW w:w='5000' w:type='pct'/><w:tblBorders>" + bd + "</w:tblBorders></w:tblPr><w:tblGrid>" + ("<w:gridCol w:w='" + w + "'/>").repeat(qs.length + 2) + "</w:tblGrid>" +
+      return txt(L.marksTitle, { b: 1 }, { jc: "center", keep: true }) + "<w:tbl><w:tblPr>" + (rtl ? "<w:bidiVisual/>" : "") + "<w:tblW w:w='5000' w:type='pct'/><w:tblBorders>" + bd + "</w:tblBorders></w:tblPr><w:tblGrid>" + ("<w:gridCol w:w='" + w + "'/>").repeat(qs.length + 2) + "</w:tblGrid>" +
         row("", qs.map((q, i) => String(i + 1)).concat([L.sum]), 1) + row(L.full, qs.map(q => num(EM.qMark(q))).concat([num(EM.totalMarks())]), 0) + row(L.obtained, qs.map(() => "").concat([""]), 0) + "</w:tbl>" + para("");
     }
     if (!exam && I.teacher) body += txt(L.teacher + ": " + I.teacher, {}, { after: 0 });
     if (!exam && D.phrase) body += txt(D.phrase, { b: 1 }, { jc: "center" });
 
     if (!exam && D.answersSheet) {
-      body += "<w:p><w:r><w:br w:type='page'/></w:r></w:p>" + txt(L.key, { b: 1, sz: sz + 6 }, { jc: "center" }) + await questions(true);
+      body += "<w:p><w:r><w:br w:type='page'/></w:r></w:p>" + txt(L.key, { b: 1, sz: sz + 6 }, { jc: "center" }) + await questions(true) + (D.marksTable ? marksTblXml() : "");
     }
 
 
@@ -376,7 +379,7 @@ EM.exp = (function () {
       body += await examSections(false);
       body += "<w:p><w:pPr><w:sectPr>" + pg(2, true) + "</w:sectPr></w:pPr></w:p>";
       body += txt(L.end, { b: 1 }, { jc: "center" });
-      if (D.answersSheet) body += "<w:p><w:r><w:br w:type='page'/></w:r></w:p>" + txt(L.key, { b: 1, sz: sz + 6 }, { jc: "center" }) + await examSections(true);
+      if (D.answersSheet) body += "<w:p><w:r><w:br w:type='page'/></w:r></w:p>" + txt(L.key, { b: 1, sz: sz + 6 }, { jc: "center" }) + await examSections(true) + (D.marksTable ? marksTblXml() : "");
       finalSect = "<w:sectPr>" + pg(1, true) + "</w:sectPr>";
     }
 

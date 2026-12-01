@@ -20,7 +20,7 @@ EM.newBranch = (kind) => ({ id: EM.uid(), html: "", mark: "", ans: "", kind: kin
 EM.kindLines = b => (b.lines !== "" && b.lines != null) ? Math.max(0, Math.min(12, +b.lines || 0)) : ({ fix: 1, short: 1, para: 5, essay: 4, ulines: 2 }[b.kind] || 0);
 
 EM.defaults = () => ({
-  info: { ministry: "", school: "", subject: "", grade: "", year: "2026-2027", term: "الدور الأول", date: "", time: "",
+  info: { ministry: "", school: "", subject: "", grade: "", year: "2026-2027", term: "", date: "", time: "",
     total: 100, logo: "", poet: "", verses: "", teacher: "" },
   design: { font: "'Traditional Arabic',serif", size: 17, hsize: 15, padTop: 14, lineH: 1.8, qgap: 3.4, qcolor: "#174a7c",
     hcolor: "#174a7c", tcolor: "#111111", head: "classic", lang: "ar", frame: "f-double", sep: "orn", instr: false,
@@ -35,6 +35,7 @@ EM.normalize = function (d) {
   if (!d || typeof d !== "object" || !Array.isArray(d.questions)) return f;
   const out = { info: Object.assign(f.info, d.info || {}), design: Object.assign(f.design, d.design || {}), questions: [] };
   const S = EM.sanitize;
+  if (out.info.term === "الدور الأول") out.info.term = ""; /* لم يعد الحقل قائمة جاهزة: تُترك القيمة القديمة الافتراضية فارغة */
   out.info.logo = /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(out.info.logo || "") ? out.info.logo : "";
   out.questions = d.questions.map(q => {
     const b = Object.assign(EM.newQ(), q);

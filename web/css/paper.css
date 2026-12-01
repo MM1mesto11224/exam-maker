@@ -40,7 +40,7 @@
 .paper .pqnote{font-weight:400;font-style:italic;color:#555;font-size:.92em}
 .paper .pm{white-space:nowrap;font-weight:700;color:#333}
 .paper .pqtext{margin-top:2px}
-.paper .mcq{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:3px}
+.paper .mcq{display:flex;flex-wrap:nowrap;gap:0 14px;margin-top:3px}.paper .mcq>div{flex:1 1 auto;min-width:0}
 .paper .pbranch{margin-top:5px;display:flex;gap:7px}
 .paper .pbranch .bl{font-weight:800;white-space:nowrap;color:#15803d;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .paper .pbranch .bt{flex:1}
@@ -110,7 +110,7 @@
 .paper.examp .exb .bt{flex:1}
 .paper.examp .exn{font-weight:800;white-space:nowrap}
 .paper.examp .exhead{font-weight:800;margin-top:8px}
-.paper.examp .exopts{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin:1px 0 0 22px;break-inside:avoid-column}
+.paper.examp .exopts{display:flex;flex-wrap:nowrap;gap:0 10px;margin:1px 0 0 22px;break-inside:avoid-column}.paper.examp .exopts>div{flex:1 1 auto;min-width:0}
 .paper.examp .exbox{white-space:nowrap;font-weight:700}
 .paper.examp .exmatch{width:100%;border-collapse:collapse;margin-top:5px;break-inside:avoid-column}
 .paper.examp .exmatch th{font-weight:800;text-align:center}
@@ -126,7 +126,7 @@
 
 /* الفرنسية: عمود واحد بعرض الصفحة وإطار لنص القراءة */
 .paper.examp .exbody.c1{column-count:1;column-rule:0;font-family:"Times New Roman",Times,serif}
-.paper.examp .exbody.c1 .exopts{grid-template-columns:repeat(4,1fr);margin-left:22px}
+.paper.examp .exbody.c1 .exopts{margin-left:22px}
 .paper.examp .exbody.c1 .exhead{text-decoration:underline}
 .paper.examp .exbody.c1 .exb{break-inside:avoid}
 .paper.examp .frbox{border:1.5px solid #222;min-height:30mm;padding:6px 10px;margin:4px 0 8px;text-align:left}
@@ -135,3 +135,5 @@
 .paper .oimg{display:block;max-width:70%;max-height:75px;margin:2px 0}
 
 .oi{display:inline-flex;gap:3px;align-items:center;flex:0 0 auto}.oi img{height:34px;max-width:60px;object-fit:contain;border:1px solid #ccc;border-radius:4px;background:#fff}.oi .iconbtn{padding:2px 6px}
+
+.branch .bhead{flex-wrap:wrap}

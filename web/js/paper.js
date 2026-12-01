@@ -140,7 +140,7 @@ EM.paper = (function () {
         }
         const body = b.html + (b.kind === "mcq" ? EM.stdOpts(b, L) : "") + kindTail(b, rtlDoc);
         h += "<div class='pbranch'><span class='bl'>" + labs[k] + "-</span><div class='bt'>" + withSide(b, body, rtlDoc) + "</div>" +
-          (b.kind === "tf" ? boxSpan : "") + (num(b.mark) !== "" ? "<span class='bm'>" + bmTxt(b, L) + "</span>" : "") + "</div>";
+          (b.kind === "tf" ? boxSpan : "") + "</div>";
       }
       h += linesHtml(q, d);
     } else {
@@ -205,14 +205,14 @@ EM.paper = (function () {
       if (!key) {
         const head = "<div class='exb'><span class='exn'>" + n + sf + "</span><div class='bt'>" + b.html + "</div>";
         if (b.kind === "mcq") {
-          t += head + bmk(b, L) + "</div><div class='exopts'>" +
+          t += head + "</div><div class='exopts'>" +
             b.opts.map((o, k) => "<div><b>" + optLetters[k] + (lang === "tr" ? ")" : sf) + "</b> " + EM.optInner(o, b.oimg && b.oimg[k], "…………") + "</div>").join("") + "</div>";
         } else if (b.kind === "tf") {
-          t += head + (fr ? "" : boxSpan) + bmk(b, L) + "</div>";
+          t += head + (fr ? "" : boxSpan) + "</div>";
         } else if (b.kind === "essay" && b.img) {
-          t += withSide(b, head + bmk(b, L) + "</div>" + dots(EM.kindLines(b)), false);
+          t += withSide(b, head + "</div>" + dots(EM.kindLines(b)), false);
         } else {
-          t += head + bmk(b, L) + "</div>" + kindTail(b, false);
+          t += head + "</div>" + kindTail(b, false);
         }
       } else {
         let a = "";
@@ -256,7 +256,7 @@ EM.paper = (function () {
       h += examBranches(q, nums, L, key, lang) + (!key && +q.lines > 0 ? dots(+q.lines) : "") + "</div>";
     });
     h += "</div>";
-    if (!key && d.marksTable) h += marksTable(S, L);
+    if (key && d.marksTable) h += marksTable(S, L);
     h += "<div class='exend' dir='ltr'>" + (key ? "" : L.end) + "</div></div></div>";
     return h;
   }
@@ -276,7 +276,7 @@ EM.paper = (function () {
       if (d.instr && d.instrText) h += "<div class='instr " + d.instrColor + "'>" + E(d.instrText) + "</div>";
     }
     S.questions.forEach((q, i) => { if (i) h += sep(d); h += questionHtml(q, i, S, key); });
-    if (!key && d.marksTable) h += marksTable(S, L);
+    if (key && d.marksTable) h += marksTable(S, L);
     h += "<div class='pfoot'><span>" + (S.info.teacher ? L.teacher + ": " + E(S.info.teacher) : "") + "</span></div>";
     if (d.phrase && !key) h += "<div class='phrase'>" + E(d.phrase) + "</div>";
     return h + "</div></div>";
