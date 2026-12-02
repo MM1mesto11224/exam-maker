@@ -113,7 +113,7 @@ EM.exp = (function () {
       } catch (e) { s.remove(); }
     }
     for (const i of [...d.querySelectorAll("img")]) {
-      try { const im = await imgLoad(i.getAttribute("src")); i.setAttribute("data-w", im.naturalWidth); i.setAttribute("data-h", im.naturalHeight); } catch (e) { i.remove(); }
+      try { const im = await imgLoad(i.getAttribute("src")), sc = +i.getAttribute("data-sc") || 1; i.setAttribute("data-w", Math.round(im.naturalWidth / sc)); i.setAttribute("data-h", Math.round(im.naturalHeight / sc)); } catch (e) { i.remove(); }
     }
     return d.body;
   }

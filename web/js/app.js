@@ -521,7 +521,7 @@
     $("dlPhrases").innerHTML = EM.PHRASES.map(s => "<option value='" + E(s) + "'>").join("");
     ["creditLink", "creditLink2"].forEach(id => { const a = $(id); a.textContent = EM.CREDIT.name; a.href = EM.CREDIT.url; });
     document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
-    initLogo(); initQuestions(); initLangStyle(); initTemplates(); initToolbarGroups(); EM.editor.init(); initQuran(); renderAll();
+    initLogo(); initQuestions(); initLangStyle(); initTemplates(); initToolbarGroups(); EM.editor.init(); EM.studio.init(); initQuran(); renderAll();
     $("btnPrint").addEventListener("click", () => doPrint("exam"));
     $("btnPrintKey").addEventListener("click", () => doPrint("key"));
     if (window.desktop && window.desktop.savePdf) { $("btnPdf").hidden = false; $("btnPdf").addEventListener("click", savePdf); }
