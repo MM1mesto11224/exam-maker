@@ -1,6 +1,6 @@
 /* خدمة العمل دون اتصال: تخزين ملفات التطبيق مؤقتًا */
-const CACHE = "exam-maker-v5";
-const FILES = ["./", "index.html", "manifest.webmanifest", "css/style.css", "css/paper.css", "css/studio.css", "lib/katex-bundle.js", "js/studio.js", "js/studio-draw.js", "js/studio-chem.js", "icons/icon.svg", "icons/icon-192.png",
+const CACHE = "exam-maker-v8";
+const FILES = ["./", "index.html", "manifest.webmanifest", "css/style.css", "css/paper.css", "css/studio.css", "lib/katex-bundle.js", "js/studio.js", "js/studio-draw.js", "js/studio-chem.js", "js/studio-figs.js", "js/studio-maps.js", "figs/index.js", "icons/icon.svg", "icons/icon-192.png",
   "js/data.js", "js/format.js", "js/store.js", "js/templates.js", "js/paper.js", "js/editor.js", "js/quran.js", "js/export.js", "js/app.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));

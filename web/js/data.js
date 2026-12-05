@@ -38,12 +38,6 @@ EM.LABELS = {
     full: "Puan", sum: "Toplam", marksTitle: "Puan tablosu", name: "Adı", number: "No", end: "…………………………………… Son ……………………………………", partA: "(A)", partB: "(B)", tfw: ["D", "Y"], pts: "Puan", branch: ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"], ordinal: false }
 };
 
-/* تمديد حروف الفروع حتى لا تظهر undefined عند أكثر من 10 فروع */
-(function () {
-  const ext = (a, more) => more.forEach(x => { if (a.indexOf(x) < 0) a.push(x); });
-  ext(EM.LABELS.ar.branch, ["ك", "ل", "م", "ن", "س", "ع", "ف", "ص", "ق", "ر", "ش", "ت", "ث", "خ", "ذ", "ض", "ظ", "غ"]);
-  ["en", "fr", "tr"].forEach(l => ext(EM.LABELS[l].branch, "klmnopqrstuvwxyz".split("")));
-})();
 EM.SYMBOLS = [
   ["عمليات", ["+", "−", "×", "÷", "=", "≠", "≈", "±", "<", ">", "≤", "≥", "%", "‰"]],
   ["رياضيات", ["√", "∛", "π", "θ", "Δ", "Σ", "∫", "∞", "∠", "°", "′", "″", "²", "³", "½", "¼", "¾", "∈", "∉", "∩", "∪", "⊂", "∴", "∵", "⊥", "∥", "α", "β", "γ", "λ", "μ", "σ", "φ", "ω"]],

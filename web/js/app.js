@@ -78,12 +78,14 @@
     if (b.kind === "tf") h += "<label class='meta'>الإجابة الصحيحة <select data-f='btf' style='width:auto'><option value='T'" + (b.tf === "T" ? " selected" : "") + ">" + tfw[0] + "</option><option value='F'" + (b.tf === "F" ? " selected" : "") + ">" + tfw[1] + "</option></select></label>";
     if (b.kind === "match") h += "<input data-f='bright' placeholder='ما يقابله في العمود (ب) في هذا السطر' value='" + E(b.right) + "' style='margin-top:6px'>";
     if (b.kind === "essay") {
-      h += "<div class='meta' style='margin-top:6px'>" +
-        "<button class='btn sm ghost' data-act='bimg'>🖼️ " + (b.img ? "تغيير الصورة المجاورة" : "إضافة صورة مجاورة") + "</button>" +
-        (b.img ? " <button class='btn sm danger' data-act='bimgdel'>إزالة</button>" : "") + "</div>";
+      const sd = b.imgSide, so = (v, t) => "<option value='" + v + "'" + (sd === v ? " selected" : "") + ">" + t + "</option>";
+      h += "<div class='meta' style='margin-top:6px;display:flex;gap:6px;flex-wrap:wrap'>" +
+        "<button class='btn sm' data-act='bfig' title='اختر رسمة من مكتبة رسومات الكتب، أضف أرقامًا إن شئت ثم اعتمدها'>🧬 رسمة من مكتبة الأحياء</button>" +
+        "<button class='btn sm ghost' data-act='bimg'>📁 " + (b.img ? "تغيير الصورة من الجهاز" : "صورة من مدير الملفات") + "</button>" +
+        (b.img ? "<button class='btn sm ghost' data-act='bfigedit' title='افتح الصورة الحالية لإضافة أرقام أو مسح جزء'>✏️ تحرير الرسمة</button><button class='btn sm danger' data-act='bimgdel'>إزالة</button>" : "") + "</div>";
       if (b.img) h += "<div class='meta' style='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px'><img src='" + b.img + "' alt='' style='max-height:70px;border:1px solid #ccc;border-radius:6px'>" +
-        "<label>العرض <b>" + b.imgW + "</b>% <input type='range' min='15' max='80' data-f='bimgw' value='" + b.imgW + "'></label>" +
-        "<label>مكان الصورة <select data-f='bimgside' style='width:auto'><option value='r'" + (b.imgSide === "r" ? " selected" : "") + ">يمين</option><option value='l'" + (b.imgSide === "l" ? " selected" : "") + ">يسار</option></select></label></div>";
+        "<label>العرض <b>" + EM.imgBoxW(b) + "</b>% <input type='range' min='15' max='" + ((sd === "t" || sd === "b") ? 100 : 60) + "' data-f='bimgw' value='" + EM.imgBoxW(b) + "'></label>" +
+        "<label>موضع الرسمة <select data-f='bimgside' style='width:auto'>" + so("r", "يمين النص") + so("l", "يسار النص") + so("t", "أعلى النص (وسط)") + so("b", "أسفل النص (وسط)") + "</select></label></div>";
     }
     if (b.kind === "cmap") {
       const prev = b.img || EM.cmapImg(b, true);
@@ -300,7 +302,7 @@
       if (bb && el.dataset.f === "bkind") { bb.kind = el.value; EM.save(); renderQuestions(); onChanged("q"); }
       if (bb && el.dataset.f === "bcorrect") { bb.correct = +el.dataset.k; EM.save(); onChanged("q"); }
       if (bb && el.dataset.f === "btf") { bb.tf = el.value; EM.save(); onChanged("q"); }
-      if (bb && el.dataset.f === "bimgside") { bb.imgSide = el.value; EM.save(); onChanged("q"); }
+      if (bb && el.dataset.f === "bimgside") { bb.imgSide = el.value; bb.imgW = EM.imgBoxW(bb); EM.save(); renderQuestions(); onChanged("q"); }
       if (bb && el.dataset.f === "bimgw") { EM.save(); onChanged("q"); }
       if (bb && el.dataset.f === "bcmblank") { bb.cmBlank = el.checked; EM.save(); refreshCmap(ctx(el).br, bb); onChanged("q"); }
       if (bb && (el.dataset.f === "bcenter" || el.dataset.f === "bnodes")) onChanged("q");
@@ -309,6 +311,10 @@
       const btn = e.target.closest("[data-act]"); if (!btn) return;
       const { q, b } = ctx(btn), qs = EM.S.questions, i = qs.indexOf(q), act = btn.dataset.act;
       if (act === "bimg" && b) { pendingImg = { t: b, k: null }; $("branchImgFile").click(); return; }
+      if ((act === "bfig" || act === "bfigedit") && b) {
+        EM.studio.pick(du => { b.img = du; EM.save(); renderQuestions(); onChanged("q"); EM.toast("تم وضع الرسمة في البند ✓"); }, act === "bfigedit" ? b.img : null);
+        return;
+      }
       if (act === "oimg") { pendingImg = { t: b || q, k: +btn.dataset.k }; $("branchImgFile").click(); return; }
       if (act === "up" && i > 0) [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]];
       else if (act === "down" && i < qs.length - 1) [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]];

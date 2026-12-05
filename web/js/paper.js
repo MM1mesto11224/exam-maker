@@ -104,10 +104,18 @@ EM.paper = (function () {
     return dots(EM.kindLines(b));
   }
   /* البند مع صورته المجاورة (essay): النص وسطوره في جهة، والصورة في الجهة المختارة */
+  /* عرض الصورة الفعلي: بجانب النص لا يتجاوز 60% كي لا تغطي الكلام، وأعلى/أسفل حتى 100%؛ والارتفاع الأقصى 95مم فلا تكبّر الورقة */
+  EM.imgBoxW = b => { const w = Math.max(15, Math.min(100, +b.imgW || 40)); return (b.imgSide === "t" || b.imgSide === "b") ? w : Math.min(w, 60); };
+  EM.IMG_MAXH_MM = 95;
   function withSide(b, inner, rtlDoc) {
     if (b.kind !== "essay" || !b.img) return inner;
-    const imgFirst = (b.imgSide === "r") === rtlDoc, w = b.imgW || 40;
-    const pic = "<div style='flex:0 0 " + w + "%;max-width:" + w + "%'><img src='" + b.img + "' alt='' style='width:100%'></div>", txt = "<div style='flex:1;min-width:0'>" + inner + "</div>";
+    const w = EM.imgBoxW(b), im = "<img src='" + b.img + "' alt='' style='display:block;max-width:100%;max-height:" + EM.IMG_MAXH_MM + "mm;width:auto;height:auto;margin:0 auto;object-fit:contain'>";
+    if (b.imgSide === "t" || b.imgSide === "b") {
+      const pc = "<div style='margin:4px auto;width:" + w + "%;max-width:100%;clear:both'>" + im + "</div>";
+      return b.imgSide === "t" ? pc + inner : inner + pc;
+    }
+    const imgFirst = (b.imgSide === "r") === rtlDoc;
+    const pic = "<div style='flex:0 0 " + w + "%;max-width:" + w + "%;overflow:hidden'>" + im + "</div>", txt = "<div style='flex:1 1 0;min-width:35%'>" + inner + "</div>";
     return "<div style='display:flex;gap:10px;align-items:flex-start'>" + (imgFirst ? pic + txt : txt + pic) + "</div>";
   }
   const boxSpan = "<span class='exbox' style='white-space:nowrap;font-weight:700;padding-inline-start:6px'>( &nbsp;&nbsp;&nbsp;&nbsp; )</span>";

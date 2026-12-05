@@ -253,7 +253,9 @@ EM.exp = (function () {
     const cmapXml = async (b, key) => { const x = await picXml(b.img || EM.cmapImg(b, key), 92); return x ? para(x, { jc: "center" }) : ""; };
     /* جدول من خليتين: النص في جهة والصورة في الجهة المختارة (يمين/يسار الصفحة) */
     function sideTable(textXml, imgXml, b) {
-      const wi = Math.round(9000 * (b.imgW || 40) / 100), wt = Math.max(2000, 9000 - wi - 120), imgFirst = (b.imgSide === "r") === rtl;
+      if (b.imgSide === "t") return para(imgXml, { jc: "center", after: 40 }) + textXml;
+      if (b.imgSide === "b") return textXml + para(imgXml, { jc: "center", after: 40 });
+      const wi = Math.round(9000 * EM.imgBoxW(b) / 100), wt = Math.max(2000, 9000 - wi - 120), imgFirst = (b.imgSide === "r") === rtl;
       const cell = (w, inner) => "<w:tc><w:tcPr><w:tcW w:w='" + w + "' w:type='dxa'/></w:tcPr>" + inner + "</w:tc>";
       const cells = imgFirst ? cell(wi, para(imgXml, { after: 0, jc: "center" })) + cell(wt, textXml) : cell(wt, textXml) + cell(wi, para(imgXml, { after: 0, jc: "center" }));
       return "<w:tbl><w:tblPr>" + (rtl ? "<w:bidiVisual/>" : "") + "<w:tblW w:w='5000' w:type='pct'/><w:tblBorders>" + NOB + "</w:tblBorders></w:tblPr><w:tblGrid>" +
@@ -278,7 +280,13 @@ EM.exp = (function () {
       }
       if (b.kind === "cmap") out += await cmapXml(b, false);
       else out += dottedW(EM.kindLines(b));
-      if (b.kind === "essay" && b.img) { const px = await picXml(b.img, Math.round((b.imgW || 40) * 0.92)); if (px) return sideTable(out, px, b); }
+      if (b.kind === "essay" && b.img) {
+        let pct = EM.imgBoxW(b) * 0.92;
+        const asp = await new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalHeight / (i.naturalWidth || 1)); i.onerror = () => r(0); i.src = b.img; });
+        const full = (b.imgSide === "t" || b.imgSide === "b") ? 17 : 17 * 0.6, cap = EM.IMG_MAXH_MM / 10;   // سم تقريبًا: عرض النص 17سم
+        if (asp && (pct / 100) * 17 * asp > cap) pct = cap / asp / 17 * 100;
+        const px = await picXml(b.img, Math.max(8, Math.round(pct))); if (px) return sideTable(out, px, b);
+      }
       return out;
     }
     async function questions(key) {

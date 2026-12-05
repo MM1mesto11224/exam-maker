@@ -49,7 +49,7 @@ EM.normalize = function (d) {
       c.oimg = EM.cleanOimg(c.oimg);
       c.correct = Math.min(3, Math.max(0, +c.correct || 0)); c.tf = c.tf === "F" ? "F" : "T"; c.right = String(c.right || "");
       c.img = /^data:image\/(png|jpe?g|gif);base64,/i.test(c.img || "") ? c.img : "";
-      c.imgW = Math.min(100, Math.max(15, +c.imgW || 40)); c.imgSide = c.imgSide === "l" ? "l" : "r";
+      c.imgW = Math.min(100, Math.max(15, +c.imgW || 40)); c.imgSide = /^[lrtb]$/.test(c.imgSide) ? c.imgSide : "r";
       c.center = String(c.center || ""); c.nodes = String(c.nodes || ""); c.cmBlank = c.cmBlank !== false;
       return c;
     });

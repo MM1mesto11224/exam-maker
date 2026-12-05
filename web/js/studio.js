@@ -21,9 +21,9 @@ EM.studio = (function () {
   }
 
   /* إدراج صورة في حقل النص النشط (width بالبكسل المنطقي) */
-  function insertPng(url, wLogical, extra) {
+  function insertPng(url, wLogical, extra, sc) {
     if (!EM.editor.hasActive()) { EM.toast("اضغط داخل نص سؤال أو فرع أولًا، ثم أعد فتح المحرر وأدرج", true); return false; }
-    EM.editor.insertHTML("<img src='" + url + "' data-sc='2' style='width:" + Math.round(wLogical) + "px;max-width:100%;vertical-align:middle' alt='" + (extra || "") + "'>&nbsp;");
+    EM.editor.insertHTML("<img src='" + url + "' data-sc='" + (sc || 2).toFixed(3) + "' style='width:" + Math.round(wLogical) + "px;max-width:100%;vertical-align:middle;max-height:95mm;object-fit:contain' alt='" + (extra || "") + "'>&nbsp;");
     EM.toast("تم الإدراج في السؤال ✓");
     return true;
   }
@@ -234,7 +234,7 @@ EM.studio = (function () {
     m.innerHTML =
       "<div class='st-box'>" +
       "<div class='st-top'><div class='st-tabs' id='stTabs'>" +
-      "<button data-t='eq'>✏️ محرر المعادلات</button><button data-t='draw'>🎨 الرسم الهندسي والفيزيائي</button><button data-t='chem'>🧪 رسم كيميائي</button><button data-t='col'>🧮 عملية عمودية</button></div>" +
+      "<button data-t='eq'>✏️ محرر المعادلات</button><button data-t='draw'>🎨 الرسم الهندسي والفيزيائي</button><button data-t='chem'>🧪 رسم كيميائي</button><button data-t='maps'>🗺️ خرائط</button><button data-t='col'>🧮 عملية عمودية</button><button data-t='figs'>📚 مكتبة الرسومات</button></div>" +
       "<button class='st-x' id='stClose' aria-label='إغلاق'>✕</button></div>" +
       "<div class='st-body'>" +
       /* معادلات */
@@ -247,7 +247,9 @@ EM.studio = (function () {
       "<div class='st-act'><label>حجم الخط <select id='stFs'><option>16</option><option selected>20</option><option>24</option><option>30</option></select></label>" +
       "<button class='btn' id='stEqClear'>مسح</button><button class='btn primary' id='stEqIns'>✅ إدراج في السؤال</button></div></div>" +
       /* رسم */ "<div class='st-pane' data-p='draw' hidden id='stDraw'></div>" +
+      "<div class='st-pane' data-p='figs' hidden id='stFigs'></div>" +
       "<div class='st-pane' data-p='chem' hidden id='stChem'></div>" +
+      "<div class='st-pane' data-p='maps' hidden id='stMaps'></div>" +
       /* عملية عمودية */
       "<div class='st-pane' data-p='col' hidden>" +
       "<div class='st-row wrap'><label>العملية <select id='stOp'><option value='+'>جمع +</option><option value='-'>طرح −</option><option value='x'>ضرب ×</option><option value='/'>قسمة ÷</option></select></label>" +
@@ -269,7 +271,7 @@ EM.studio = (function () {
     $("stEqIns").addEventListener("click", insertEq);
     ["stOp", "stNums", "stShow"].forEach(id => $(id).addEventListener("input", colPreview));
     $("stColIns").addEventListener("click", colInsert);
-    Object.keys(mods).forEach(k => mods[k].init($(k === "draw" ? "stDraw" : "stChem")));
+    Object.keys(mods).forEach(k => mods[k].init($({ draw: "stDraw", chem: "stChem", figs: "stFigs", maps: "stMaps" }[k])));
     renderPalette(); preview(); colPreview();
   }
 
@@ -280,8 +282,15 @@ EM.studio = (function () {
     if (mods[t] && mods[t].show) mods[t].show();
   }
 
+  const api = {};
   function open(t) { build(); $("studio").hidden = false; document.body.classList.add("st-open"); setTab(t || tab); }
-  function close() { if ($("studio")) $("studio").hidden = true; document.body.classList.remove("st-open"); }
+  function close() { api.pickCb = null; if ($("studio")) $("studio").hidden = true; document.body.classList.remove("st-open"); if (mods.figs && mods.figs.mode) mods.figs.mode(false); }
+  /* وضع الاختيار: يفتح مكتبة الرسومات، وعند «اعتماد» يُمرَّر ناتج الرسمة (JPEG) إلى cb بدل الإدراج في نص السؤال */
+  function pick(cb, src) {
+    open("figs"); api.pickCb = cb;
+    if (mods.figs && mods.figs.mode) mods.figs.mode(true);
+    if (src && mods.figs && mods.figs.edit) mods.figs.edit(src, "");
+  }
   function register(name, mod) { mods[name] = mod; }
 
   function init() {
@@ -290,5 +299,5 @@ EM.studio = (function () {
     b.addEventListener("click", () => open());
   }
 
-  return { init, open, close, register, svgToPng, insertPng, download, NS, $ };
+  return Object.assign(api, { init, open, close, pick, register, svgToPng, insertPng, download, NS, $ });
 })();
