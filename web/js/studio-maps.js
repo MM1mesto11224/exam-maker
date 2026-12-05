@@ -151,16 +151,17 @@ window.EM = window.EM || {};
       "<div class='st-row wrap'><label>الخريطة <select id='mpMap'>" + Object.keys(MAPS).map(k => "<option value='" + k + "'>" + MAPS[k].name + "</option>").join("") + "</select></label>" +
       "<div class='sd-tools' id='mpTools'>" + tools.map(t => "<button data-t='" + t[0] + "'" + (t[0] === "fill" ? " class='on'" : "") + ">" + t[1] + "</button>").join("") + "</div>" +
       "<button class='btn' id='mpUndo'>↶ تراجع</button><button class='btn danger' id='mpBlank'>🧹 خريطة صمّاء جديدة</button></div>" +
-      "<div class='st-row wrap'><label>لون التلوين <input type='color' id='mpCol' value='#f9d38b'></label><span id='mpSw' class='mp-sw'>" + COLS.map(c => "<i data-c='" + c + "' style='background:" + c + "'></i>").join("") + "</span>" +
+      "<details class='st-fold' id='mpOptFold'><summary>🎨 الألوان والأحجام والأسماء والرموز (اضغط للفتح/الطي)</summary><div class='st-row wrap'><label>لون التلوين <input type='color' id='mpCol' value='#f9d38b'></label><span id='mpSw' class='mp-sw'>" + COLS.map(c => "<i data-c='" + c + "' style='background:" + c + "'></i>").join("") + "</span>" +
       "<label>لون الكتابة/الخط <input type='color' id='mpInk' value='#1d3b8b'></label><label>الحجم <input type='range' id='mpSize' min='14' max='80' value='34'></label>" +
       "<label>سُمك القلم <input type='range' id='mpPenW' min='2' max='14' value='5'></label><label class='chk'><input type='checkbox' id='mpWall'> الخط يحجز التلوين</label>" +
       "<label>الأرقام <select id='mpDig'><option value='a'>1 2 3</option><option value='h'>١ ٢ ٣</option></select></label></div>" +
       "<div class='mp-pal' id='mpSym'></div><div class='mp-pal' id='mpNames'></div>" +
-      "<div class='st-row'><label class='grow'>اسم مخصّص <input id='mpTxt' placeholder='اكتب اسمًا ثم اختر أداة 🔤 واضغط على الخريطة'></label></div>" +
+      "<div class='st-row'><label class='grow'>اسم مخصّص <input id='mpTxt' placeholder='اكتب اسمًا ثم اختر أداة 🔤 واضغط على الخريطة'></label></div></details>" +
       "<div class='sd-canvas fg-cv'><canvas id='mpCv'></canvas></div>" +
       "<div class='hint'>🪣 اختر لونًا ثم اضغط داخل دولة/منطقة لتلوينها. 📍 اختر رمزًا ثم اضغط حيث تريد وضعه، و✋ لتحريكه. لإزالة كل الأسماء والرموز لتحصل على خريطة صمّاء اضغط «خريطة صمّاء جديدة». الأنهار والبحيرات والحدود الداخلية ترسمها بالقلم 🖊️.</div>" +
       "<div class='st-act'><label>عرض الصورة في الورقة <select id='mpW'><option>260</option><option>340</option><option selected>420</option><option>520</option><option>640</option></select></label>" +
       "<label class='chk'><input type='checkbox' id='mpBw'> أبيض وأسود للطباعة</label><button class='btn' id='mpSave'>⬇️ حفظ صورة</button><button class='btn primary' id='mpIns'>✅ إدراج في السؤال</button></div>";
+    if (Math.min(window.innerWidth, window.innerHeight) > 700) $q("#mpOptFold").open = true;
     cv = $q("#mpCv"); cx = cv.getContext("2d");
     const sym = $q("#mpSym"); sym.innerHTML = Object.keys(SYM).map(g => "<div><b>" + g + "</b>" + SYM[g].map(s => "<button data-s='" + s[0] + "' title='" + s[1] + "'>" + s[0] + "<small>" + s[1] + "</small></button>").join("") + "</div>").join("");
     sym.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; curSym = b.dataset.s; sym.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); setTool("sym"); });

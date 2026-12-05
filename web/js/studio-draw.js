@@ -1,7 +1,7 @@
 /* الرسم الهندسي والفيزيائي: أدوات رسم حر + أشكال جاهزة (هندسة، رياضيات، فيزياء) */
 "use strict";
 (function () {
-  const S = EM.studio, NS = S.NS, VW = 640, VH = 400;
+  const S = EM.studio, NS = S.NS, VW = 640, VH = (Math.min(window.innerWidth, window.innerHeight) < 700 ? 640 : 400);   /* على الجوال مساحة رسم أطول */
   let root, svg, layer, gridG, ui, hist = [], redo = [], sel = null;
   const st = { tool: "sel", color: "#111111", w: 2, dash: "", fill: "none", snap: true, grid: true, text: "A" };
 
@@ -243,17 +243,18 @@
     root = r;
     root.innerHTML =
       "<div class='sd-tools' id='sdTools'>" + TOOLS.map(t => "<button data-t='" + t[0] + "' title='" + t[2] + "'" + (t[0] === "sel" ? " class='on'" : "") + ">" + t[1] + "</button>").join("") +
-      "<span class='sp'></span><button id='sdUndo' title='تراجع'>↶</button><button id='sdRedo' title='إعادة'>↷</button></div>" +
-      "<div class='sd-opts'><label>اللون <input type='color' id='sdCol' value='#111111'></label>" +
+      "</div>" +
+      "<details class='st-fold' id='sdOptFold'><summary>⚙️ خيارات الرسم: اللون، السمك، النمط، التعبئة، الشبكة، النص، التدوير (اضغط للفتح/الطي)</summary><div class='sd-opts'><label>اللون <input type='color' id='sdCol' value='#111111'></label>" +
       "<label>السمك <input type='range' id='sdW' min='1' max='8' value='2'><b id='sdWv'>2</b></label>" +
       "<label>النمط <select id='sdDash'><option value=''>متصل ―</option><option value='7 5'>متقطع - -</option><option value='2 5'>منقط ···</option></select></label>" +
       "<label>التعبئة <select id='sdFill'><option value='none'>بدون</option><option value='#dbe9ff'>أزرق فاتح</option><option value='#fde2e2'>وردي</option><option value='#dff5df'>أخضر فاتح</option><option value='#fff3b8'>أصفر</option><option value='#e5e5e5'>رمادي</option></select></label>" +
       "<label class='chk'><input type='checkbox' id='sdGrid' checked> الشبكة</label><label class='chk'><input type='checkbox' id='sdSnap' checked> الالتصاق</label></div>" +
       "<div class='sd-opts'><label class='grow'>النص <input id='sdTxt' value='A' placeholder='نص أو رمز (A, B, 5 cm, 30°…)'></label>" +
       "<label>حجمه <select id='sdFs'><option>14</option><option selected>18</option><option>24</option><option>32</option></select></label>" +
-      "<button class='btn sm' id='sdRot1'>⟲ 15°</button><button class='btn sm' id='sdRot2'>⟳ 15°</button><button class='btn sm' id='sdBig'>＋ تكبير</button><button class='btn sm' id='sdSmall'>－ تصغير</button><button class='btn sm danger' id='sdDel'>🗑 حذف المحدد</button><button class='btn sm' id='sdClr'>مسح الكل</button></div>" +
-      "<div class='sd-shapes' id='sdShapes'></div>" +
-      "<div class='sd-canvas'><svg id='sdSvg' viewBox='0 0 " + VW + " " + VH + "'><rect width='" + VW + "' height='" + VH + "' fill='#fff'/><g id='sdGridG'></g><g id='sdLayer'></g><g id='sdUi' pointer-events='none'></g></svg></div>" +
+      "<button class='btn sm' id='sdRot1'>⟲ 15°</button><button class='btn sm' id='sdRot2'>⟳ 15°</button><button class='btn sm' id='sdBig'>＋ تكبير</button><button class='btn sm' id='sdSmall'>－ تصغير</button><button class='btn sm danger' id='sdDel'>🗑 حذف المحدد</button><button class='btn sm' id='sdClr'>مسح الكل</button></div></details>" +
+      "<details class='st-fold' id='sdShapeFold'><summary>📐 مكتبة الأشكال الجاهزة (هندسة، فيزياء، رياضيات…)</summary><div class='sd-shapes' id='sdShapes'></div></details>" +
+      "<div class='sd-quick'><label>اللون <input type='color' id='sdColQ' value='#111111'></label><label>السمك <input type='range' id='sdWQ' min='1' max='8' value='2'></label><button class='btn sm' id='sdBigQ'>＋</button><button class='btn sm' id='sdSmallQ'>－</button><button class='btn sm danger' id='sdDelQ'>🗑 حذف المحدد</button></div>" +
+      "<div class='sd-canvas'><div class='sd-undo'><button id='sdUndo' title='تراجع'>↶</button><button id='sdRedo' title='إعادة'>↷</button></div><svg id='sdSvg' style='aspect-ratio:" + VW + "/" + VH + "' viewBox='0 0 " + VW + " " + VH + "'><rect width='" + VW + "' height='" + VH + "' fill='#fff'/><g id='sdGridG'></g><g id='sdLayer'></g><g id='sdUi' pointer-events='none'></g></svg></div>" +
       "<div class='st-act'><label>عرض الصورة بالورقة <input type='range' id='sdSize' min='100' max='520' step='10' value='260'></label><label class='chk'><input type='checkbox' id='sdCrop' checked> اقتصاص تلقائي</label><label class='chk'><input type='checkbox' id='sdGridOut'> الشبكة في الصورة</label>" +
       "<button class='btn' id='sdSave'>⬇️ حفظ PNG</button><button class='btn primary' id='sdIns'>✅ إدراج في السؤال</button></div>";
     svg = $q("#sdSvg"); layer = $q("#sdLayer"); gridG = $q("#sdGridG"); ui = $q("#sdUi");
@@ -269,6 +270,11 @@
 
     $q("#sdTools").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (!b) return; st.tool = b.dataset.t; $q("#sdTools").querySelectorAll("button[data-t]").forEach(x => x.classList.toggle("on", x === b)); });
     $q("#sdCol").addEventListener("input", e => { st.color = e.target.value; if (sel) { pushHist(); sel.querySelectorAll("*").forEach(n => { if (n.getAttribute("stroke") && n.getAttribute("stroke") !== "none") n.setAttribute("stroke", st.color); if (n.getAttribute("fill") === st.color || n.tagName === "text") n.setAttribute("fill", st.color); }); } });
+    /* شريط سريع فوق اللوحة: يعكس خيارات القائمة المطوية */
+    const fire = (id, v) => { const el = $q(id); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); };
+    $q("#sdColQ").addEventListener("input", e => { $q("#sdCol").value = e.target.value; fire("#sdCol", e.target.value); });
+    $q("#sdWQ").addEventListener("input", e => { fire("#sdW", e.target.value); });
+    $q("#sdBigQ").addEventListener("click", () => $q("#sdBig").click()); $q("#sdSmallQ").addEventListener("click", () => $q("#sdSmall").click()); $q("#sdDelQ").addEventListener("click", () => $q("#sdDel").click());
     $q("#sdW").addEventListener("input", e => { st.w = +e.target.value; $q("#sdWv").textContent = st.w; });
     $q("#sdDash").addEventListener("change", e => (st.dash = e.target.value));
     $q("#sdFill").addEventListener("change", e => (st.fill = e.target.value));
@@ -285,6 +291,7 @@
     svg.addEventListener("pointermove", move); svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
     svg.style.touchAction = "none";
     st.text = "A";
+    if (Math.min(window.innerWidth, window.innerHeight) > 700) { $q("#sdOptFold").open = true; $q("#sdShapeFold").open = true; }
   }
 
   EM.studio.register("draw", { init, show() { drawSel(); } });

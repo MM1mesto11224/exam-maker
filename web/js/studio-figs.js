@@ -44,17 +44,31 @@ window.EM = window.EM || {};
       const m = q.match(/^(\d+)\s*[-–]\s*(\d+)$/), n = parseInt(q, 10);
       list = all.filter(f => m ? f.p >= +m[1] && f.p <= +m[2] : f.p === n);
     }
-    $q("#fgCount").textContent = list.length + " رسمة";
+    $q("#fgCount").textContent = list.length + " رسمة" + (q ? " (مصفّاة)" : " في الكتاب");
     g.innerHTML = "";
+    const groups = new Map();
+    list.forEach(f => { if (!groups.has(f.p)) groups.set(f.p, []); groups.get(f.p).push(f); });
+    const pages = [...groups.keys()].sort((x, y) => x - y);
+    /* شريط الصفحات للانتقال السريع */
+    const chips = $q("#fgChips");
+    chips.innerHTML = pages.map(p => "<button type='button' data-p='" + p + "'>ص " + p + "<small>" + groups.get(p).length + "</small></button>").join("");
+    chips.hidden = !pages.length;
+    if (!pages.length) { g.innerHTML = "<div class='fg-empty'>لا توجد رسومات في هذه الصفحة. جرّب رقمًا آخر أو امسح خانة الصفحة.</div>"; return; }
     const fr = document.createDocumentFragment();
-    list.forEach(f => {
-      const b = document.createElement("button"); b.type = "button"; b.className = "fgi"; b.title = "صفحة " + f.p;
-      const im = document.createElement("img"); im.loading = "lazy"; im.src = f.src; im.alt = ""; b.appendChild(im);
-      const sp = document.createElement("span"); sp.textContent = "ص " + f.p; b.appendChild(sp);
-      b.addEventListener("click", () => openEditor(f.src, "ص " + f.p));
-      fr.appendChild(b);
+    pages.forEach(p => {
+      const arr = groups.get(p), sec = document.createElement("section"); sec.className = "fg-grp"; sec.dataset.p = p;
+      const h = document.createElement("h4"); h.innerHTML = "📄 صفحة " + p + " <small>" + arr.length + (arr.length === 1 ? " رسمة" : " رسومات") + "</small>"; sec.appendChild(h);
+      const gr = document.createElement("div"); gr.className = "fg-grid";
+      arr.forEach((f, i) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "fgi"; b.title = "صفحة " + f.p;
+        const im = document.createElement("img"); im.loading = "lazy"; im.src = f.src; im.alt = ""; b.appendChild(im);
+        const sp = document.createElement("span"); sp.textContent = "ص " + f.p + (arr.length > 1 ? " · " + (i + 1) : ""); b.appendChild(sp);
+        b.addEventListener("click", () => openEditor(f.src, "ص " + f.p));
+        gr.appendChild(b);
+      });
+      sec.appendChild(gr); fr.appendChild(sec);
     });
-    g.appendChild(fr);
+    g.appendChild(fr); g.scrollTop = 0;
   }
 
   /* ---------- المحرر ---------- */
@@ -203,25 +217,28 @@ window.EM = window.EM || {};
     root = r;
     root.innerHTML =
       "<div id='fgList'>" +
-      "<div class='st-row wrap'><label>الكتاب <select id='fgBook'>" + books().map(b => "<option value='" + b.id + "'>" + b.name + "</option>").join("") + "</select></label>" +
-      "<label>رقم الصفحة <input id='fgPage' placeholder='مثل 20 أو 20-30' style='width:120px'></label>" +
-      "<button class='btn' id='fgOpen'>📂 فتح صورة من جهازي</button><input type='file' id='fgFile' accept='image/*' hidden><b id='fgCount' class='hint'></b></div>" +
-      "<div class='hint' id='fgPick' hidden style='background:#e8f0fe;border-radius:6px;padding:6px 8px;color:#0b3d91'>🧬 وضع اختيار رسمة للسؤال: اضغط رسمة من المكتبة (أو «فتح صورة من جهازي» لاستعمال رسمة جاهزة)، أضف الأرقام إن أردت، ثم اضغط «اعتماد الرسمة في السؤال».</div>" +
-      "<div class='hint'>الرسومات مستخلصة من الكتب بعد مسح نصوص التسميات وإبقاء خطوط المؤشرات. اضغط على رسمة لفتحها وإضافة الأرقام ثم إدراجها في السؤال. <b id='fgStat'></b></div>" +
-      "<div class='fg-grid' id='fgGrid'></div></div>" +
+      "<div class='fg-bar'><label>📘 الكتاب <select id='fgBook'>" + books().map(b => "<option value='" + b.id + "'>" + b.name + "</option>").join("") + "</select></label>" +
+      "<label>📄 الصفحة <input id='fgPage' inputmode='numeric' placeholder='20 أو 20-30'></label>" +
+      "<button class='btn sm' id='fgOpen'>📂 صورة من جهازي</button><input type='file' id='fgFile' accept='image/*' hidden></div>" +
+      "<div class='fg-meta'><b id='fgCount'></b><b id='fgStat'></b></div>" +
+      "<div class='fg-chips' id='fgChips' hidden></div>" +
+      "<div class='hint' id='fgPick' hidden style='background:#e8f0fe;border-radius:6px;padding:6px 8px;color:#0b3d91'>🧬 وضع اختيار رسمة للسؤال: اضغط رسمة من المكتبة (أو «صورة من جهازي»)، أضف الأرقام إن أردت، ثم اضغط «اعتماد الرسمة في السؤال».</div>" +
+      "<details class='st-fold fg-help'><summary>ℹ️ كيف أستخدم المكتبة؟</summary><div class='hint' style='padding:6px 10px'>الرسومات مستخلصة من الكتب بعد مسح نصوص التسميات وإبقاء خطوط المؤشرات. اختر الكتاب ثم اضغط رسمة لفتحها، أضف الأرقام ثم أدرجها في السؤال. استعمل شريط الصفحات للانتقال السريع.</div></details>" +
+      "<div class='fg-wrap' id='fgGrid'></div></div>" +
       "<div id='fgEdit' hidden>" +
       "<div class='sd-tools' id='feTools'><button data-t='num' class='on' title='إضافة رقم'>①</button><button data-t='white' title='ممحاة بيضاء'>⬜</button><button data-t='smart' title='ممحاة ذكية (تملأ بلون المحيط)'>🪄</button><button data-t='del' title='حذف رقم'>🗑</button><span class='sp'></span><button id='feUndo' title='تراجع'>↶</button><button id='feBack' class='btn sm'>⬅ المكتبة</button></div>" +
-      "<div class='sd-opts'><label>الأرقام <select id='feDig'><option value='w'>1 2 3</option><option value='h'>١ ٢ ٣</option><option value='a'>أ ب ج</option><option value='e'>A B C</option></select></label>" +
+      "<details class='st-fold' id='feOptFold'><summary>⚙️ خيارات الأرقام والممحاة</summary><div class='sd-opts'><label>الأرقام <select id='feDig'><option value='w'>1 2 3</option><option value='h'>١ ٢ ٣</option><option value='a'>أ ب ج</option><option value='e'>A B C</option></select></label>" +
       "<label>يبدأ من <input id='feNext' type='number' min='1' value='1' style='width:60px'></label>" +
       "<label>الحجم <input type='range' id='feFs' min='10' max='80' value='26'></label>" +
       "<label>اللون <input type='color' id='feCol' value='#c00000'></label>" +
       "<label>الشكل <select id='feBadge'><option value='none'>رقم فقط</option><option value='white'>دائرة بيضاء</option><option value='fill'>دائرة ملوّنة</option></select></label>" +
       "<label>حجم الممحاة <input type='range' id='feBrush' min='6' max='90' value='22'></label></div>" +
-      "<div class='hint'>① انقر على الرسمة لوضع رقم (يزداد تلقائيًا) — اسحب الرقم لتحريكه. ⬜ لمسح بقايا نص. 🪄 لمسح جزء مع ملء المكان بلون محيطه.</div>" +
+      "<div class='hint'>① انقر على الرسمة لوضع رقم (يزداد تلقائيًا) — اسحب الرقم لتحريكه. ⬜ لمسح بقايا نص. 🪄 لمسح جزء مع ملء المكان بلون محيطه.</div></details>" +
       "<div class='sd-canvas fg-cv'><canvas id='feCv'></canvas></div>" +
       "<div class='st-act'><label>عرض الصورة بالورقة <input type='range' id='feSize' min='100' max='520' step='10' value='300'></label><button class='btn' id='feSave'>⬇️ حفظ</button><button class='btn primary' id='feIns'>✅ إدراج في السؤال</button></div></div>";
     $q("#fgBook").addEventListener("change", showBook);
     $q("#fgPage").addEventListener("input", renderGrid);
+    $q("#fgChips").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (!b) return; const sec = $q("#fgGrid").querySelector(".fg-grp[data-p='" + b.dataset.p + "']"); if (sec) $q("#fgGrid").scrollTo({ top: sec.offsetTop - $q("#fgGrid").offsetTop, behavior: "smooth" }); });
     $q("#fgOpen").addEventListener("click", () => $q("#fgFile").click());
     $q("#fgFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const fr = new FileReader(); fr.onload = () => openEditor(fr.result, f.name); fr.readAsDataURL(f); });
     $q("#feTools").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (!b) return; tool = b.dataset.t; $q("#feTools").querySelectorAll("button[data-t]").forEach(x => x.classList.toggle("on", x === b)); });

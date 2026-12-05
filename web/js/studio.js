@@ -239,14 +239,14 @@ EM.studio = (function () {
       "<div class='st-body'>" +
       /* معادلات */
       "<div class='st-pane' data-p='eq'>" +
-      "<div class='st-row'><div class='st-subj' id='stSubj'>" + Object.keys(SUBJ).map(k => "<button data-s='" + k + "'>" + SUBJ[k] + "</button>").join("") + "</div>" +
-      "<input id='stSearch' class='st-search' placeholder='🔍 بحث سريع عن رمز أو معادلة…'></div>" +
-      "<div class='st-cats' id='stCats'></div><div class='st-grid' id='stGrid'></div>" +
-      "<div class='st-two'><div><label>✏️ محرر KaTeX:</label><textarea id='stTex' dir='ltr' rows='3' placeholder='اكتب معادلة هنا مثل: \\frac{x^2+1}{2x-3}'></textarea></div>" +
+      "<div class='st-two'><div><label>✏️ محرر KaTeX:</label><textarea id='stTex' dir='ltr' rows='6' placeholder='اكتب معادلة هنا مثل: \\frac{x^2+1}{2x-3}'></textarea></div>" +
       "<div><label>👁 المعاينة الحية:</label><div class='st-prev' id='stPrev'></div></div></div>" +
       "<div class='st-act'><label>حجم الخط <select id='stFs'><option>16</option><option selected>20</option><option>24</option><option>30</option></select></label>" +
-      "<button class='btn' id='stEqClear'>مسح</button><button class='btn primary' id='stEqIns'>✅ إدراج في السؤال</button></div></div>" +
-      /* رسم */ "<div class='st-pane' data-p='draw' hidden id='stDraw'></div>" +
+      "<button class='btn' id='stEqClear'>مسح</button><button class='btn primary' id='stEqIns'>✅ إدراج في السؤال</button></div>" +
+      "<details class='st-fold' id='stPalFold'><summary>🔣 لوحة الرموز والمعادلات الجاهزة (اضغط للفتح/الطي)</summary>" + "<div class='st-row'><div class='st-subj' id='stSubj'>" + Object.keys(SUBJ).map(k => "<button data-s='" + k + "'>" + SUBJ[k] + "</button>").join("") + "</div>" +
+      "<input id='stSearch' class='st-search' placeholder='🔍 بحث سريع عن رمز أو معادلة…'></div>" +
+      "<div class='st-cats' id='stCats'></div><div class='st-grid' id='stGrid'></div>" + "</details></div>" +
+/* رسم */ "<div class='st-pane' data-p='draw' hidden id='stDraw'></div>" +
       "<div class='st-pane' data-p='figs' hidden id='stFigs'></div>" +
       "<div class='st-pane' data-p='chem' hidden id='stChem'></div>" +
       "<div class='st-pane' data-p='maps' hidden id='stMaps'></div>" +
@@ -259,6 +259,7 @@ EM.studio = (function () {
       "<div class='st-prev big' id='stColPrev'></div><div class='st-act'><button class='btn primary' id='stColIns'>✅ إدراج في السؤال</button></div></div>" +
       "</div></div>";
     document.body.appendChild(m);
+    try { if (Math.min(window.innerWidth, window.innerHeight) > 700) m.querySelector("#stPalFold").open = true; } catch (e) {}
 
     $("stClose").addEventListener("click", close);
     m.addEventListener("mousedown", e => { if (e.target === m) close(); });

@@ -1,7 +1,7 @@
 /* الرسم الكيميائي: صيغ بنائية (ذرات وروابط وحلقات وأسهم) على لوحة تفاعلية */
 "use strict";
 (function () {
-  const S = EM.studio, NS = S.NS, VW = 640, VH = 400, BL = 38;
+  const S = EM.studio, NS = S.NS, VW = 640, BL = 38, VH = (Math.min(window.innerWidth, window.innerHeight) < 700 ? 720 : 400);   /* على الجوال مساحة رسم أطول */
   let root, svg, layer;
   let M = { atoms: [], bonds: [], items: [] }, nid = 1, hist = [], redo = [];
   const st = { tool: "b1", el: "O", ring: "6k", arrow: "r" };
@@ -270,9 +270,10 @@
     root = r;
     root.innerHTML =
       "<div class='sd-tools' id='chTools'>" + BTN.map(t => "<button data-t='" + t[0] + "' title='" + t[2] + "'" + (t[0] === "b1" ? " class='on'" : "") + ">" + t[1] + "</button>").join("") +
-      "<span class='sp'></span><button id='chUndo' title='تراجع'>↶</button><button id='chRedo' title='إعادة'>↷</button></div>" +
+      "</div>" +
       "<div class='sd-opts'><span class='lbl'>العناصر:</span><span id='chEls'>" + ["C", "H", "O", "N", "S", "P", "F", "Cl", "Br", "I", "OH", "NH2", "COOH", "CH3", "Na+", "Cl-"].map(x => "<button class='chip'>" + x + "</button>").join("") + "</span>" +
       "<label>المحدد <input id='chEl' value='O' style='width:70px'></label></div>" +
+      "<details class='ch-more'><summary>⚙️ حلقات · أسهم · نص حر · قوالب · إرشادات</summary>" +
       "<div class='sd-opts'><span class='lbl'>الحلقة:</span><select id='chRing'><option value='3'>ثلاثية</option><option value='4'>رباعية</option><option value='5'>خماسية</option><option value='6'>سداسية (سيكلوهكسان)</option><option value='6k' selected>بنزين (روابط)</option><option value='6b'>بنزين (دائرة)</option><option value='7'>سباعية</option></select>" +
       "<span class='lbl'>السهم:</span><select id='chArrow'><option value='r'>→ ينتج</option><option value='eq'>⇌ عكوس</option><option value='rl'>↔ رنين</option></select>" +
       "<label>فوق السهم <input id='chArrT' placeholder='Δ أو H2SO4' style='width:90px'></label><label>تحته <input id='chArrB' style='width:80px'></label></div>" +
@@ -280,7 +281,8 @@
       "<button class='btn sm danger' id='chClr'>مسح الكل</button></div>" +
       "<div class='hint'>الرابطة: اسحب من ذرة (أو من نقطة فارغة) — النقر على آخر ذرة يمد السلسلة تلقائيًا بتعرّج. النقر على رابطة بنفس الأداة يغيّر رتبتها. للحلقات انقر مكانًا فارغًا، أو انقر ذرة/رابطة لدمج حلقة معها. الأرقام في اسم العنصر تصبح سفلية تلقائيًا (NH2)، وللشحنة استخدم ^ مثل O^2-</div>" +
       "<div class='sd-shapes'><div class='sd-cats'><span class='lbl'>قوالب:</span></div><div class='sd-list' id='chTpl'>" + TPL.map((t, i) => "<button data-i='" + i + "'>" + t[0] + "</button>").join("") + "</div></div>" +
-      "<div class='sd-canvas'><svg id='chSvg' viewBox='0 0 " + VW + " " + VH + "'><rect width='" + VW + "' height='" + VH + "' fill='#fff'/><g id='chLayer'></g></svg></div>" +
+      "</details>" +
+      "<div class='sd-canvas ch-cv'><div class='sd-undo'><button id='chUndo' title='تراجع'>↶</button><button id='chRedo' title='إعادة'>↷</button></div><svg id='chSvg' style='aspect-ratio:" + VW + "/" + VH + "' viewBox='0 0 " + VW + " " + VH + "'><rect width='" + VW + "' height='" + VH + "' fill='#fff'/><g id='chLayer'></g></svg></div>" +
       "<div class='st-act'><label>حجم الصورة بالورقة <input type='range' id='chSize' min='30' max='140' value='70'></label><button class='btn' id='chSave'>⬇️ حفظ PNG</button><button class='btn primary' id='chIns'>✅ إدراج في السؤال</button></div>";
     svg = $q("#chSvg"); layer = $q("#chLayer");
     $q("#chTools").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (!b) return; st.tool = b.dataset.t; $q("#chTools").querySelectorAll("button[data-t]").forEach(x => x.classList.toggle("on", x === b)); });
